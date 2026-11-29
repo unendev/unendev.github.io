@@ -91,13 +91,13 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
       </div>
     </div>
 
-    <!-- Global Mermaid Interactive Lightbox (Pan & Zoom Modal) -->
+    <!-- Global Media Interactive Lightbox (Mermaid SVG & Article Images Pan/Zoom Modal) -->
     <div id="mermaid-lightbox" aria-hidden="true">
       <div class="lightbox-header">
         <div class="lightbox-title">
-          <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-sky-500/10 text-sky-400 font-mono text-xs">M</span>
-          <span>图表交互查看器</span>
-          <span class="lightbox-hints hidden sm:inline">· 滚轮无级缩放 · 拖拽平移 · 双击居中 · Esc 关闭</span>
+          <span id="lightbox-badge" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded bg-sky-500/10 text-sky-400 font-mono text-xs">M</span>
+          <span id="lightbox-title-text" class="truncate max-w-[45vw]">图表交互查看器</span>
+          <span class="lightbox-hints hidden sm:inline">· 滚轮缩放 · 拖拽平移 · 双击居中 · Esc 关闭</span>
         </div>
         <div class="lightbox-controls">
           <span id="lightbox-zoom-label" class="font-mono text-xs text-slate-400 mr-2 select-none">100%</span>
@@ -112,16 +112,23 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
       </div>
     </div>
 
-    <!-- Client-side Interactive Enhancements: Offline Mermaid, Code Copy, Mouse Drag Gestures -->
+    <!-- Client-side Interactive Enhancements: Offline Mermaid, Image Lightbox, Code Copy, Mouse Drag Gestures -->
     <script>
-      // Mermaid Lightbox Pan & Zoom Controller
+      // Universal Media Lightbox Pan & Zoom Controller (Mermaid SVG + Prose Images)
+      type MediaLightboxPayload =
+        | { kind: 'svg'; content: string; title?: string; badge?: string }
+        | { kind: 'image'; src: string; alt?: string; title?: string; badge?: string };
+
+      let openMediaLightbox: ((payload: MediaLightboxPayload) => void) | null = null;
       let openMermaidLightbox: ((svgHtml: string) => void) | null = null;
 
-      function initMermaidLightbox() {
+      function initMediaLightbox() {
         const lightbox = document.getElementById('mermaid-lightbox');
         const viewport = document.getElementById('mermaid-lightbox-viewport');
         const wrapper = document.getElementById('lightbox-canvas-wrapper');
         const zoomLabel = document.getElementById('lightbox-zoom-label');
+        const badgeEl = document.getElementById('lightbox-badge');
+        const titleEl = document.getElementById('lightbox-title-text');
         const btnIn = document.getElementById('lightbox-zoom-in');
         const btnOut = document.getElementById('lightbox-zoom-out');
         const btnReset = document.getElementById('lightbox-zoom-reset');
@@ -133,8 +140,11 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
         let panX = 0;
         let panY = 0;
         let isDragging = false;
+        let dragMoved = false;
         let startX = 0;
         let startY = 0;
+        let pointerDownX = 0;
+        let pointerDownY = 0;
 
         function updateTransform() {
           viewport.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
@@ -164,28 +174,47 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
           }, 200);
         }
 
-        openMermaidLightbox = (svgHtml: string) => {
-          viewport.innerHTML = svgHtml;
-          const svgEl = viewport.querySelector('svg');
-          if (svgEl) {
-            const viewBox = svgEl.getAttribute('viewBox');
-            if (viewBox) {
-              const parts = viewBox.trim().split(/[\s,]+/);
-              if (parts.length === 4) {
-                const vbWidth = parseFloat(parts[2]);
+        openMediaLightbox = (payload: MediaLightboxPayload) => {
+          viewport.innerHTML = '';
+
+          if (payload.kind === 'svg') {
+            if (badgeEl) badgeEl.textContent = payload.badge || 'M';
+            if (titleEl) titleEl.textContent = payload.title || '图表交互查看器';
+            viewport.innerHTML = payload.content;
+            const svgEl = viewport.querySelector('svg');
+            if (svgEl) {
+              const viewBox = svgEl.getAttribute('viewBox');
+              if (viewBox) {
+                const parts = viewBox.trim().split(/[\s,]+/);
+                if (parts.length === 4) {
+                  const vbWidth = parseFloat(parts[2]);
+                  svgEl.style.width = '100%';
+                  svgEl.style.maxWidth = `${Math.min(vbWidth, 1400)}px`;
+                  svgEl.style.height = 'auto';
+                }
+              } else {
                 svgEl.style.width = '100%';
-                svgEl.style.maxWidth = `${Math.min(vbWidth, 1400)}px`;
                 svgEl.style.height = 'auto';
               }
-            } else {
-              svgEl.style.width = '100%';
-              svgEl.style.height = 'auto';
             }
+          } else {
+            if (badgeEl) badgeEl.textContent = payload.badge || 'IMG';
+            if (titleEl) titleEl.textContent = payload.title || payload.alt || '图片查看器';
+            const imgEl = document.createElement('img');
+            imgEl.src = payload.src;
+            imgEl.alt = payload.alt || '放大图片';
+            imgEl.draggable = false;
+            viewport.appendChild(imgEl);
           }
+
           resetTransform();
           lightbox.classList.add('active');
           lightbox.setAttribute('aria-hidden', 'false');
           document.body.style.overflow = 'hidden';
+        };
+
+        openMermaidLightbox = (svgHtml: string) => {
+          openMediaLightbox?.({ kind: 'svg', content: svgHtml, title: '图表交互查看器', badge: 'M' });
         };
 
         btnIn?.addEventListener('click', (e) => {
@@ -223,6 +252,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
         wrapper.addEventListener('mousedown', (e) => {
           if (e.button !== 0) return;
           isDragging = true;
+          dragMoved = false;
+          pointerDownX = e.clientX;
+          pointerDownY = e.clientY;
           startX = e.clientX - panX;
           startY = e.clientY - panY;
           wrapper.classList.add('is-dragging');
@@ -230,6 +262,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
 
         window.addEventListener('mousemove', (e) => {
           if (!isDragging) return;
+          if (!dragMoved && Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 4) {
+            dragMoved = true;
+          }
           panX = e.clientX - startX;
           panY = e.clientY - startY;
           updateTransform();
@@ -251,11 +286,42 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
           }
         }, true);
 
-        // Click outside backdrop closes
+        // Click outside media closes (ignore drag release)
         wrapper.addEventListener('click', (e) => {
-          if (e.target === wrapper) {
+          if (dragMoved) {
+            dragMoved = false;
+            return;
+          }
+          if (e.target === wrapper || e.target === viewport) {
             closeLightbox();
           }
+        });
+      }
+
+      // Single-point event delegation for all prose images (essays, notes, note cards)
+      function initProseImageZoom() {
+        document.addEventListener('click', (e) => {
+          const target = e.target as HTMLElement | null;
+          if (!target || target.tagName !== 'IMG') return;
+          const img = target as HTMLImageElement;
+
+          if (!img.closest('.prose')) return;
+          if (img.closest('#mermaid-lightbox, .mermaid-card, a')) return;
+          if (img.classList.contains('no-zoom') || img.hasAttribute('data-no-zoom')) return;
+          if (img.naturalWidth > 0 && Math.max(img.naturalWidth, img.naturalHeight) < 48) return;
+
+          const src = img.currentSrc || img.src;
+          if (!src) return;
+
+          e.preventDefault();
+          e.stopPropagation();
+          openMediaLightbox?.({
+            kind: 'image',
+            src,
+            alt: img.alt || '',
+            title: img.alt || '图片查看器',
+            badge: 'IMG',
+          });
         });
       }
 
@@ -542,18 +608,18 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
       }
 
       // Execute on DOM loaded
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-          initMermaidLightbox();
-          initMermaid();
-          initCodeCopy();
-          initGestureAndNavigation();
-        });
-      } else {
-        initMermaidLightbox();
+      function bootstrapEnhancements() {
+        initMediaLightbox();
+        initProseImageZoom();
         initMermaid();
         initCodeCopy();
         initGestureAndNavigation();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrapEnhancements);
+      } else {
+        bootstrapEnhancements();
       }
     </script>
   </body>

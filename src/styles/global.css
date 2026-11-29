@@ -347,6 +347,29 @@ body {
   filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.6));
 }
 
+#mermaid-lightbox-viewport img {
+  max-width: 90vw;
+  max-height: 82vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.6));
+}
+
+/* Prose clickable image zoom affordance */
+.prose img:not(a img):not(.no-zoom) {
+  cursor: zoom-in;
+  transition: opacity 0.18s ease, border-color 0.18s ease;
+}
+
+.prose img:not(a img):not(.no-zoom):hover {
+  opacity: 0.94;
+}
+
 /* TOC active highlight */
 .toc-link.active {
   color: #38bdf8;
