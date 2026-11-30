@@ -2,12 +2,16 @@
 title: "使用 n8n 实现 Discord 消息自动化同步至 WebDAV"
 description: "背景  我之前通过PipeDream + Make.com构建了discord -obsidian工作流，但PipeDream每月额度有限，在测试阶段就几乎耗尽，而Make.com虽无明显额度限制，却对工作场景有严格要求，且Watch Channel Message一个工作流仅能监控一个频道，所以我不得不另寻出路。经过一番周折，我又回到了 n8n  一、从 Discord 到 n8n  n8n 缺少原生的 Discord Trigger"
 pubDate: "2025-08-17"
-pillar: tools
+pillar: engineering
 tags: ["n8n","自动化","Discord","WebDAV","Python"]
 author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "n8n构建自动化信息流"
+series:
+  name: "Obsidian 自动化工作流"
+  order: 4
+  label: "n8n 工作流"
 ---
 
 ### 背景

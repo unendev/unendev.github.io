@@ -8,6 +8,10 @@ author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "DST模组开发-从UI崩溃到网络同步"
+series:
+  name: "DST 模组开发手记"
+  order: 2
+  label: "网络同步"
 ---
 
 ## 一、基础实现：物品与静态UI

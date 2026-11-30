@@ -2,7 +2,7 @@
 title: "最坏的噩梦是降临在一颗灰色星球"
 description: "在半梦半醒之间，程序化宇宙生成的空洞地表为何比深空怪兽更令人心悸。"
 pubDate: 2026-11-10 16:03:36 +0800
-pillar: narrative
+pillar: world
 format: note
 topics: ["程序化生成的虚无"]
 entities: ["无人深空", "恐怖谷"]

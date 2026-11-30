@@ -8,6 +8,10 @@ author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "饥荒Mod调试日志-从致命崩溃到UI实时刷新"
+series:
+  name: "DST 模组开发手记"
+  order: 3
+  label: "UI 调试"
 ---
 
 ### 背景

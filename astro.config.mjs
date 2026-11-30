@@ -5,6 +5,7 @@ import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import remarkCallouts from './src/plugins/remark-callouts.mjs';
+import remarkArticleCards from './src/plugins/remark-article-cards.mjs';
 import rehypeOptimizeImages from './src/plugins/rehype-optimize-images.mjs';
 
 export default defineConfig({
@@ -18,7 +19,7 @@ export default defineConfig({
     sitemap(),
   ],
   markdown: {
-    remarkPlugins: [remarkMath, remarkCallouts],
+    remarkPlugins: [remarkMath, remarkCallouts, remarkArticleCards],
     rehypePlugins: [rehypeKatex, rehypeOptimizeImages],
     shikiConfig: {
       theme: 'one-dark-pro',

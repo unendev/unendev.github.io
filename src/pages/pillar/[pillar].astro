@@ -4,28 +4,40 @@ import ArticleCard from '../../components/ArticleCard.astro';
 import { PILLARS } from '../../consts';
 import { getCollection } from 'astro:content';
 
+const LEGACY_REDIRECTS: Record<string, string> = {
+  games: 'narrative',
+  ai_universe: 'world',
+  tools: 'engineering',
+};
+
 export async function getStaticPaths() {
-  const pillars = Object.keys(PILLARS);
-  return pillars.map((pillar) => ({
+  const canonical = Object.keys(PILLARS);
+  const legacy = ['games', 'ai_universe', 'tools'];
+  return [...canonical, ...legacy].map((pillar) => ({
     params: { pillar },
   }));
 }
 
 const { pillar } = Astro.params;
-const info = PILLARS[pillar as string] || PILLARS.engineering;
+const resolvedId = LEGACY_REDIRECTS[pillar as string] || (pillar as string);
+const isLegacyAlias = Boolean(LEGACY_REDIRECTS[pillar as string]);
+const info = PILLARS[resolvedId] || PILLARS.engineering;
 
 const allPosts = await getCollection('blog');
 const pillarPosts = allPosts
-  .filter((p) => p.data.pillar === pillar)
+  .filter((p) => p.data.pillar === resolvedId)
   .sort((a, b) => new Date(b.data.pubDate).getTime() - new Date(a.data.pubDate).getTime());
 
-const otherPillars = Object.values(PILLARS).filter((p) => p.id !== pillar);
+const otherPillars = Object.values(PILLARS).filter((p) => p.id !== resolvedId);
 ---
 
 <BaseLayout
-  title={`${info.name} · 专区`}
+  title={`${info.name} · 阅读入口`}
   description={info.description}
 >
+  {isLegacyAlias && (
+    <meta http-equiv="refresh" content={`0;url=/pillar/${resolvedId}/`} />
+  )}
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
     <!-- Pillar Banner -->
     <div
@@ -40,7 +52,7 @@ const otherPillars = Object.values(PILLARS).filter((p) => p.id !== pillar);
       <div class="relative z-10 max-w-2xl">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono mb-4 border" style={{ color: info.color, backgroundColor: info.badgeBg, borderColor: `${info.color}50` }}>
           <span>{info.icon}</span>
-          <span>思想支柱专区</span>
+          <span>阅读入口</span>
         </div>
 
         <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight mb-4">
@@ -68,17 +80,17 @@ const otherPillars = Object.values(PILLARS).filter((p) => p.id !== pillar);
       </div>
     ) : (
       <div class="text-center py-16 text-slate-500 bg-[#111827]/40 rounded-2xl border border-[#23304a] mb-16">
-        该专区暂未收录文章。
+        该入口暂未收录文章。
       </div>
     )}
 
     <!-- Explore Other Pillars -->
     <div class="pt-8 border-t border-[#23304a]/70">
-      <h2 class="text-sm font-semibold text-slate-400 mb-4">探索其它思想支柱</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <h2 class="text-sm font-semibold text-slate-400 mb-4">其他阅读入口</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {otherPillars.map((p) => (
           <a
-            href={`/pillar/${p.id}`}
+            href={`/pillar/${p.id}/`}
             class="flex items-center gap-3 p-4 rounded-xl bg-[#111827]/50 border border-[#23304a] hover:border-slate-600 hover:bg-[#162035] transition-all"
           >
             <span class="text-xl">{p.icon}</span>

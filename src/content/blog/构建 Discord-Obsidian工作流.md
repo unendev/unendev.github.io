@@ -2,12 +2,16 @@
 title: "构建 Discord -> Obsidian 工作流"
 description: "背景  自从养成记录知识的习惯后，我的知识库便不断壮大，但因为我使用的并非知识管理软件，知识的回顾是个严峻的问题。我的目标是构建一个完善的个人知识管理系统，其核心是：用最低的摩擦力捕捉灵感，并将其沉淀到一个可二次加工的知识库中  经过多轮选型，我确定了最终的组合： *   **捕捉端：Discord**：这是我每天使用的快捷记录工具，创建一个私人服务器，用不同频道，如 #灵感 #思考分类记录 *   **沉淀端：Obsidian**：o"
 pubDate: "2025-8-10"
-pillar: tools
+pillar: engineering
 tags: ["PKM","Obsidian","Discord","自动化"]
 author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "构建-Discord-Obsidian工作流"
+series:
+  name: "Obsidian 自动化工作流"
+  order: 3
+  label: "Discord 同步"
 ---
 
 ### 背景

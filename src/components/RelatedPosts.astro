@@ -1,0 +1,75 @@
+---
+import PillarBadge from './PillarBadge.astro';
+import { formatPostDate, getPostReadStats, getPostUrl, type RelatedPostItem } from '../utils/posts';
+
+export interface Props {
+  items: RelatedPostItem[];
+}
+
+const { items } = Astro.props;
+---
+
+{items.length > 0 && (
+  <section aria-label="延伸阅读" class="mt-10 pt-8 border-t border-[#23304a]">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+      <h2 class="text-base sm:text-lg font-serif font-semibold text-slate-100">
+        延伸阅读
+      </h2>
+      <span class="text-xs font-mono text-slate-400">
+        按议题与实体自动关联
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {items.map(({ post, sharedTopics, sharedEntities }) => {
+        const dateStr = formatPostDate(post.data.pubDate);
+        const { readTimeMin } = getPostReadStats(post);
+        const reasons = [
+          ...sharedTopics.slice(0, 2).map((t) => `议题 · ${t}`),
+          ...sharedEntities.slice(0, 2).map((e) => `※ ${e}`),
+        ].slice(0, 3);
+
+        return (
+          <a
+            href={getPostUrl(post)}
+            class="group flex flex-col p-4 rounded-xl bg-[#111827]/75 border border-[#23304a]/90 hover:border-sky-500/50 hover:bg-[#162035] transition-all"
+          >
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <PillarBadge pillar={post.data.pillar} size="sm" />
+                {post.data.format === 'note' && (
+                  <span class="text-[11px] font-mono text-slate-400 px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700/60">
+                    短札
+                  </span>
+                )}
+              </div>
+              <span class="text-[11px] font-mono text-slate-400 shrink-0">
+                {dateStr} · {readTimeMin} 分钟
+              </span>
+            </div>
+
+            <h3 class="text-sm sm:text-base font-bold text-slate-100 group-hover:text-sky-300 transition-colors line-clamp-2 leading-snug mb-1.5">
+              {post.data.title}
+            </h3>
+
+            {post.data.description && (
+              <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-3">
+                {post.data.description}
+              </p>
+            )}
+
+            {reasons.length > 0 && (
+              <div class="mt-auto pt-2.5 border-t border-[#23304a]/60 flex flex-wrap gap-1.5">
+                {reasons.map((reason) => (
+                  <span class="text-[11px] font-mono text-slate-400 bg-slate-800/75 px-2 py-0.5 rounded border border-slate-700/50">
+                    {reason}
+                  </span>
+                ))}
+              </div>
+            )}
+          </a>
+        );
+      })}
+    </div>
+  </section>
+)}

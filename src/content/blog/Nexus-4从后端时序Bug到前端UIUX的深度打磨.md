@@ -8,6 +8,10 @@ author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "Nexus-4从后端时序Bug到前端UIUX的深度打磨"
+series:
+  name: "Nexus 开发日志"
+  order: 2
+  label: "Nexus #4"
 ---
 
 ### 一、深入理解乐观更新与异步时序

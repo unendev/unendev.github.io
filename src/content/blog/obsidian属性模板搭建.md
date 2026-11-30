@@ -2,12 +2,16 @@
 title: "obsidian工作流必需品：属性模板"
 description: "一、属性、标签与书签  obsidian提供了三种工具来组织笔记，它们各司其职，互为补充  1.1 属性 (Properties)：笔记的身份标识  - **定义**：位于笔记顶端，由 --- 包裹的结构化数据区域 - **作用**：定义笔记**最核心、固定**的元数据 - **示例**：type: Atomic, status: Evergreen  1.2 标签 (Tags)：笔记的主题关联  -  **定义**：以 # 开头的关键"
 pubDate: "2025-07-31"
-pillar: tools
+pillar: engineering
 tags: ["Obsidian","工作流","自动化","知识管理"]
 author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "obsidian属性模板搭建"
+series:
+  name: "Obsidian 自动化工作流"
+  order: 1
+  label: "属性模板"
 ---
 
 ## 一、属性、标签与书签

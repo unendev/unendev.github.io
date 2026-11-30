@@ -13,11 +13,11 @@ const notes = posts.filter(p => p.data.format === 'note');
     <section class="max-w-3xl mb-10 md:mb-12">
       <p class="text-sm text-sky-300 mb-4">渥奇的思考卷轴</p>
       <h1 class="text-2xl sm:text-4xl font-serif font-semibold text-slate-100 leading-relaxed mb-5 [text-wrap:balance]">让思考展开，也让片刻留下。</h1>
-      <p class="text-base text-slate-400 leading-loose max-w-2xl">有些问题值得写成长文，有些感受只需几句话。这里记录工程与工具的实践、游戏数值与机制的较真，也留下阅读、音乐和跨界思辨带来的追问。</p>
-      <div class="flex flex-wrap gap-5 text-sm mt-6"><a class="text-sky-300 hover:underline" href="#essays">读长文 ↓</a><a class="text-slate-300 hover:text-sky-300" href="/notes/">看短札 →</a><a class="text-slate-300 hover:text-sky-300" href="/topics/">沿议题阅读 →</a></div>
+      <p class="text-base text-slate-400 leading-loose max-w-2xl">记录技术与工具的实践，游戏、音乐与叙事的拆解，以及在生活里遇到并想弄明白的问题。</p>
+      <div class="flex flex-wrap gap-5 text-sm mt-6"><a class="text-sky-300 hover:underline" href="#essays">读长文 ↓</a><a class="text-slate-300 hover:text-sky-300" href="/notes/">看短札 →</a><a class="text-slate-300 hover:text-sky-300" href="/series/">看系列 →</a><a class="text-slate-300 hover:text-sky-300" href="/topics/">沿议题阅读 →</a></div>
     </section>
-    <nav aria-label="主题分类" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-12">
-      {Object.values(PILLARS).map(p => <a href={`/pillar/${p.id}/`} class="rounded-xl border border-[#23304a] bg-[#111827]/60 px-4 py-4 hover:border-slate-500 transition-colors"><span class="block text-sm font-semibold text-slate-200 [text-wrap:balance]">{p.icon} {p.name}</span><span class="block text-xs text-slate-400 mt-2">{posts.filter(post => post.data.pillar === p.id).length} 篇记录</span></a>)}
+    <nav aria-label="阅读入口" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-12">
+      {Object.values(PILLARS).map(p => <a href={`/pillar/${p.id}/`} class="rounded-xl border border-[#23304a] bg-[#111827]/60 px-5 py-4 hover:border-slate-500 transition-colors"><span class="block text-sm font-semibold text-slate-200 [text-wrap:balance]">{p.icon} {p.name}</span><span class="block text-xs text-slate-400 mt-1">{p.tagline}</span><span class="block text-[11px] font-mono text-slate-500 mt-2">{posts.filter(post => post.data.pillar === p.id).length} 篇记录</span></a>)}
     </nav>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-12 items-start">
       <aside class="lg:col-start-3 lg:row-start-1 min-w-0" aria-labelledby="notes-title">

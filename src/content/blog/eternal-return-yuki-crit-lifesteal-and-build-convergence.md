@@ -27,7 +27,7 @@ aiCompanion: Gemini / Antigravity
 pubDate: 2026-11-29T23:50:00+08:00
 title: 《永恒轮回》数值与配装拆解（下）：双剑雪的时间压缩、不可选中折算与重装暴击流收敛
 tags: []
-pillar: games
+pillar: narrative
 description: 承接前 41 轮穿甲与软上限推导，完整记录第 42 至 133 轮的近战分型、雪双剑与双手剑对账、0.5
   秒不可选中等效血量、召唤手表退场，以及“六边形重装暴击流”与“一刀修罗吸血流”的最终压力测试。
 ---

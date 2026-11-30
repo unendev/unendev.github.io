@@ -1,0 +1,80 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { formatPostDate, getPostReadStats, getPostUrl } from '../../utils/posts';
+
+const allPosts = await getCollection('blog');
+const groups = new Map<string, typeof allPosts>();
+
+for (const post of allPosts) {
+  const name = post.data.series?.name?.trim();
+  if (!name) continue;
+  const list = groups.get(name) || [];
+  list.push(post);
+  groups.set(name, list);
+}
+
+const seriesList = Array.from(groups.entries())
+  .filter(([, items]) => items.length >= 2)
+  .map(([name, items]) => {
+    const sorted = [...items].sort((a, b) => {
+      const oa = a.data.series?.order ?? Number.MAX_SAFE_INTEGER;
+      const ob = b.data.series?.order ?? Number.MAX_SAFE_INTEGER;
+      if (oa !== ob) return oa - ob;
+      return new Date(a.data.pubDate).getTime() - new Date(b.data.pubDate).getTime();
+    });
+    const latestDate = Math.max(...sorted.map((p) => new Date(p.data.pubDate).getTime()));
+    return { name, items: sorted, latestDate };
+  })
+  .sort((a, b) => b.latestDate - a.latestDate);
+---
+
+<BaseLayout title="专题系列" description="具有明确前后承接关系的连续长文专题。">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-12 md:py-16">
+    <p class="text-sm text-sky-300 mb-4">顺着线索连读</p>
+    <h1 class="text-3xl font-serif font-semibold text-slate-100 mb-5">专题系列</h1>
+    <p class="text-slate-400 leading-loose mb-10">围绕同一个对象或问题展开的多篇连续记录，按推演顺序排好。</p>
+
+    <div class="space-y-8">
+      {seriesList.map((s) => (
+        <section class="rounded-2xl border border-[#23304a] bg-[#111827]/65 p-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 pb-4 mb-4 border-b border-[#23304a]/80">
+            <h2 class="text-xl font-serif font-semibold text-slate-100">{s.name}</h2>
+            <span class="text-xs font-mono text-slate-400">共 {s.items.length} 篇</span>
+          </div>
+
+          <ol class="space-y-2.5">
+            {s.items.map((item, idx) => {
+              const partLabel = item.data.series?.label || `第 ${idx + 1} 篇`;
+              const dateStr = formatPostDate(item.data.pubDate);
+              const { readTimeMin } = getPostReadStats(item);
+              return (
+                <li>
+                  <a
+                    href={getPostUrl(item)}
+                    class="group flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl border border-[#23304a]/70 bg-[#0f172a]/70 hover:border-sky-500/50 hover:bg-[#162035] transition-all"
+                  >
+                    <div class="flex items-start sm:items-center gap-3 min-w-0">
+                      <span class="inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-mono text-sky-300 bg-sky-500/15 border border-sky-500/30 shrink-0 mt-0.5 sm:mt-0">
+                        {partLabel}
+                      </span>
+                      <span class="text-sm font-medium text-slate-200 group-hover:text-sky-300 transition-colors leading-snug">
+                        {item.data.title}
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs font-mono text-slate-500 shrink-0">
+                      <span>{dateStr}</span>
+                      <span>·</span>
+                      <span>{readTimeMin} 分钟</span>
+                      <span class="text-sky-400/70 group-hover:translate-x-0.5 group-hover:text-sky-300 transition-all">→</span>
+                    </div>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

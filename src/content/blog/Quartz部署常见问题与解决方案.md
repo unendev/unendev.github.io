@@ -2,7 +2,7 @@
 title: "Quartz部署常见问题与解决方案"
 description: "背景  我使用 Obsidian 作为本地知识管理工具，因为存在分享某些笔记内容的需求，我希望找到一个能将Obsidian笔记发布为带有双向链接的网站的工具，最终我选择了 Quartz，一个专为 Obsidian 设计的静态网站生成器  ---  一、内容仓库与网站仓库分离  根据教程的标准，为了隔离私有笔记和公开代码，应当创建两个独立的仓库： 1.  my-obsidian-notes : 存放.md笔记文件，设置为**私有** 2."
 pubDate: "2025-7-28"
-pillar: tools
+pillar: engineering
 tags: ["Obsidian","Github","自动化","部署","知识管理"]
 author: "渥奇"
 aiCompanion: "Antigravity"

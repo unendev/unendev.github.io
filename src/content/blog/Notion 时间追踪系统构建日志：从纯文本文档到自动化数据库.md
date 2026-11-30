@@ -2,7 +2,7 @@
 title: "Notion 时间追踪系统构建日志：从纯文本文档到自动化数据库"
 description: "背景  我很久之前开始使用柳比歇伏计时法，我的做法是在notion单独建立一个“日结”页面，通过button按钮生成自定义的模板。最初的系统依赖于每日手动创建 Notion 区块，并且因多种因素偶尔输入的并非结构化文本，因此我把目光转向 Notion 数据库——一个结构化的，功能性强的 Notion 核心功能模块  **初始系统:**   这有几个问题：分类维度单一、回顾分析困难、数据处理流程高度依赖手动操作且易出错。升级的目标是解决这"
 pubDate: "2025-08-27"
-pillar: tools
+pillar: engineering
 tags: ["Notion","工作流","自动化","数据库","API"]
 author: "渥奇"
 aiCompanion: "Antigravity"

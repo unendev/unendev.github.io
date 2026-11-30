@@ -8,6 +8,10 @@ author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "DST模组开发-资源编译问题"
+series:
+  name: "DST 模组开发手记"
+  order: 1
+  label: "资源编译"
 ---
 
 ### 背景

@@ -1,7 +1,7 @@
 import { PILLARS as PILLAR_DATA } from './data/pillars.mjs';
 
 export interface PillarInfo {
-  id: 'engineering' | 'games' | 'narrative' | 'ai_universe' | 'tools';
+  id: 'engineering' | 'narrative' | 'world';
   name: string;
   icon: string;
   tagline: string;

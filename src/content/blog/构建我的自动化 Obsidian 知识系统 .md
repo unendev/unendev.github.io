@@ -2,12 +2,16 @@
 title: "构建我的自动化 Obsidian 知识系统"
 description: "背景  刚开始使用 Obsidian 时，我沿用了一直以来的文件管理思维来组织笔记，但这种方式很快便捉襟见肘：  1.  **归属**：一篇同时涉及“项目管理”和“心理学”的笔记，应放入哪个文件夹？ 2.  **混杂**：因obsidian的机制原因，笔记文件与copilot-conversations这类的配置文件混杂  违反长久以来直觉的文件组织方式，是我使用obsidian最大的门槛  一、PARA 作为骨架，MOC 作为脉络"
 pubDate: "2025-7-27"
-pillar: tools
+pillar: engineering
 tags: ["Obsidian","自动化","知识管理"]
 author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "构建我的自动化-Obsidian-知识系统"
+series:
+  name: "Obsidian 自动化工作流"
+  order: 2
+  label: "知识系统"
 ---
 
 ### 背景

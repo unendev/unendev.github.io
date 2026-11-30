@@ -19,7 +19,7 @@ title: 从狂烧10亿Token的黑客松神话谈起：公关叙事拆解、算力
 description: 以近期引发热议的 Junction 2026
   黑客松赛事实态为引，法医级穿透“40小时狂烧10亿Token”与三甲获奖项目的技术成色。拆解商业软文如何利用“老程序员探班”的人设包装、树立极端假靶子与道德升华掩盖玩具工程本质，并为独立开发者厘清算力虚荣指标与真实确定性工程护城河的生死界限。
 pubDate: 2026-11-21T16:35:00+08:00
-pillar: ai_universe
+pillar: engineering
 tags: []
 aiCompanion: Antigravity
 ---

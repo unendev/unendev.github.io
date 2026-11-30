@@ -8,6 +8,10 @@ author: "渥奇"
 aiCompanion: "Antigravity"
 comments: true
 legacySlug: "Nexus-3-一次贯穿前后端的bug修复"
+series:
+  name: "Nexus 开发日志"
+  order: 1
+  label: "Nexus #3"
 ---
 
 最近，我在为我的个人网站添加新的功能，遇到了一系列问题，包括UI美化、AI总结输出不对、图表数据对接经过一番折腾，最终都得以解决

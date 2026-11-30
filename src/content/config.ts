@@ -6,7 +6,7 @@ const blogCollection = defineCollection({
     title: z.string(),
     description: z.string().default(''),
     pubDate: z.coerce.date(),
-    pillar: z.enum(['engineering', 'games', 'narrative', 'ai_universe', 'tools']).default('engineering'),
+    pillar: z.enum(['engineering', 'narrative', 'world']).default('engineering'),
     format: z.enum(['essay', 'note']).default('essay'),
     topics: z.array(z.string().trim().min(1)).default([]),
     tags: z.array(z.string()).default([]),

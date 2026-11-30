@@ -1,7 +1,16 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PillarBadge from '../components/PillarBadge.astro';
+import SeriesNav from '../components/SeriesNav.astro';
+import RelatedPosts from '../components/RelatedPosts.astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
+import {
+  formatPostDate,
+  getPostReadStats,
+  getPostUrl,
+  getRelatedPosts,
+  getSeriesContext,
+} from '../utils/posts';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -44,21 +53,21 @@ const isEntity = entities && entities.length > 0;
 
 const { Content, headings } = await post.render();
 
-// Estimate words & read time
-const textBody = post.body || '';
-const wordCount = textBody.replace(/\s+/g, '').length;
-const readTimeMin = Math.max(1, Math.ceil(wordCount / 400));
-
-const dateStr = pubDate instanceof Date
-  ? pubDate.toISOString().slice(0, 10)
-  : String(pubDate).slice(0, 10);
+const { wordCount, readTimeMin } = getPostReadStats(post);
+const dateStr = formatPostDate(pubDate);
 
 // Filter h2 and h3 for clean TOC
 const tocHeadings = (isNote ? [] : headings).filter((h) => h.depth === 2 || h.depth === 3);
 
-// Find adjacent posts for previous / next navigation
+// Series, related, and chronological navigation
 const allPosts = await getCollection('blog');
-const sortedPosts = allPosts.sort((a, b) => new Date(b.data.pubDate).getTime() - new Date(a.data.pubDate).getTime());
+const seriesContext = getSeriesContext(allPosts, post);
+const seriesSlugs = new Set(seriesContext ? seriesContext.items.map((p) => p.slug) : []);
+const relatedPosts = isNote ? [] : getRelatedPosts(allPosts, post, { excludeSlugs: seriesSlugs, limit: 4 });
+
+const sortedPosts = [...allPosts].sort(
+  (a, b) => new Date(b.data.pubDate).getTime() - new Date(a.data.pubDate).getTime(),
+);
 const currentIndex = sortedPosts.findIndex((p) => p.slug === post.slug);
 const prevPost = currentIndex < sortedPosts.length - 1 ? sortedPosts[currentIndex + 1] : null;
 const nextPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
@@ -174,7 +183,16 @@ const jsonLd = {
       </div>
     </header>
 
-    {post.data.topics.length > 0 && <nav aria-label="相关议题" class="flex flex-wrap justify-center gap-4 mb-8 text-sm">{post.data.topics.map(topic => <a class="text-sky-300 hover:underline" href={`/topics/${encodeURIComponent(topic)}/`}>议题 · {topic}</a>)}</nav>}
+    {post.data.topics.length > 0 && <nav aria-label="相关议题" class="flex flex-wrap justify-center gap-4 mb-6 text-sm">{post.data.topics.map(topic => <a class="text-sky-300 hover:underline" href={`/topics/${encodeURIComponent(topic)}/`}>议题 · {topic}</a>)}</nav>}
+    {seriesContext && (
+      <div class="max-w-3xl mx-auto mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4 py-2 rounded-full border border-sky-500/25 bg-sky-500/[0.06] text-xs">
+        <span class="font-mono text-sky-300 font-semibold">系列连载</span>
+        <span class="text-slate-300 font-medium">{seriesContext.name}</span>
+        <span class="text-slate-500">·</span>
+        <span class="font-mono text-slate-400">第 {seriesContext.currentIndex + 1} / {seriesContext.items.length} 篇</span>
+        <a href="#series-nav" class="text-sky-300 hover:text-sky-200 hover:underline font-medium">查看全系列 ↓</a>
+      </div>
+    )}
     <!-- Main Content Layout (Grid with Sticky TOC on desktop: lg & xl) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
       <!-- Article Body (8 cols on lg, 9 cols on xl for optimal reading breadth) -->
@@ -183,35 +201,44 @@ const jsonLd = {
           <Content />
         </article>
 
-        <!-- Adjacent Posts Navigation -->
-        <div class="mt-12 pt-8 border-t border-[#23304a] grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {prevPost ? (
-            <a
-              href={`/${prevPost.data.legacySlug || prevPost.slug}/`}
-              class="p-4 rounded-xl bg-[#111827]/70 border border-[#23304a] hover:border-sky-500/50 hover:bg-[#162035] transition-all flex flex-col group"
-            >
-              <span class="text-xs font-mono text-slate-500 mb-1 flex items-center gap-1">
-                ← 较早发表
-              </span>
-              <span class="text-sm font-bold text-slate-200 group-hover:text-sky-400 transition-colors line-clamp-1">
-                {prevPost.data.title}
-              </span>
-            </a>
-          ) : <div />}
+        {seriesContext && <SeriesNav series={seriesContext} />}
 
-          {nextPost ? (
-            <a
-              href={`/${nextPost.data.legacySlug || nextPost.slug}/`}
-              class="p-4 rounded-xl bg-[#111827]/70 border border-[#23304a] hover:border-sky-500/50 hover:bg-[#162035] transition-all flex flex-col text-right group"
-            >
-              <span class="text-xs font-mono text-slate-500 mb-1 flex items-center justify-end gap-1">
-                较新发表 →
-              </span>
-              <span class="text-sm font-bold text-slate-200 group-hover:text-sky-400 transition-colors line-clamp-1">
-                {nextPost.data.title}
-              </span>
-            </a>
-          ) : <div />}
+        <RelatedPosts items={relatedPosts} />
+
+        <!-- Chronological Adjacent Posts Navigation -->
+        <div class="mt-10 pt-6 border-t border-[#23304a]/70">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-3">
+            时间轴相邻文章
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {prevPost ? (
+              <a
+                href={getPostUrl(prevPost)}
+                class="p-4 rounded-xl bg-[#111827]/70 border border-[#23304a] hover:border-sky-500/50 hover:bg-[#162035] transition-all flex flex-col group"
+              >
+                <span class="text-xs font-mono text-slate-500 mb-1 flex items-center gap-1">
+                  ← 较早发表
+                </span>
+                <span class="text-sm font-bold text-slate-200 group-hover:text-sky-400 transition-colors line-clamp-1">
+                  {prevPost.data.title}
+                </span>
+              </a>
+            ) : <div />}
+
+            {nextPost ? (
+              <a
+                href={getPostUrl(nextPost)}
+                class="p-4 rounded-xl bg-[#111827]/70 border border-[#23304a] hover:border-sky-500/50 hover:bg-[#162035] transition-all flex flex-col text-right group"
+              >
+                <span class="text-xs font-mono text-slate-500 mb-1 flex items-center justify-end gap-1">
+                  较新发表 →
+                </span>
+                <span class="text-sm font-bold text-slate-200 group-hover:text-sky-400 transition-colors line-clamp-1">
+                  {nextPost.data.title}
+                </span>
+              </a>
+            ) : <div />}
+          </div>
         </div>
       </main>
 

@@ -1,0 +1,76 @@
+---
+import { formatPostDate, getPostReadStats, getPostUrl, type SeriesContext } from '../utils/posts';
+
+export interface Props {
+  series: SeriesContext;
+}
+
+const { series } = Astro.props;
+---
+
+<section
+  id="series-nav"
+  aria-label="系列连载导览"
+  class="mt-12 rounded-2xl border border-[#23304a] bg-[#0f172a]/70 p-5 sm:p-6 shadow-lg shadow-black/20 scroll-mt-24"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[#23304a]/80">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0">
+        系列连载
+      </span>
+      <h2 class="text-base sm:text-lg font-serif font-semibold text-slate-100 truncate">
+        {series.name}
+      </h2>
+    </div>
+    <span class="text-xs font-mono text-slate-400 shrink-0">
+      共 {series.items.length} 篇{series.currentIndex >= 0 ? ` · 当前第 ${series.currentIndex + 1} 篇` : ''}
+    </span>
+  </div>
+
+  <ol class="space-y-2.5">
+    {series.items.map((item, idx) => {
+      const isCurrent = idx === series.currentIndex;
+      const partLabel = item.data.series?.label || `第 ${idx + 1} 篇`;
+      const dateStr = formatPostDate(item.data.pubDate);
+      const { readTimeMin } = getPostReadStats(item);
+
+      return isCurrent ? (
+        <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl border border-sky-500/45 bg-sky-500/[0.08]">
+          <div class="flex items-start sm:items-center gap-3 min-w-0">
+            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 shrink-0 mt-0.5 sm:mt-0">
+              {partLabel}
+            </span>
+            <span class="text-sm font-semibold text-slate-100 leading-snug">
+              {item.data.title}
+            </span>
+          </div>
+          <div class="flex items-center gap-2.5 text-xs font-mono text-sky-300 shrink-0 pl-0 sm:pl-3">
+            <span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/25 text-[11px]">正在阅读</span>
+          </div>
+        </li>
+      ) : (
+        <li>
+          <a
+            href={getPostUrl(item)}
+            class="group flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl border border-[#23304a]/80 bg-[#111827]/75 hover:border-sky-500/50 hover:bg-[#162035] transition-all"
+          >
+            <div class="flex items-start sm:items-center gap-3 min-w-0">
+              <span class="inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 bg-slate-800/90 border border-slate-700/70 group-hover:text-sky-300 group-hover:border-sky-500/35 shrink-0 mt-0.5 sm:mt-0 transition-colors">
+                {partLabel}
+              </span>
+              <span class="text-sm font-medium text-slate-200 group-hover:text-sky-300 transition-colors leading-snug">
+                {item.data.title}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono text-slate-500 group-hover:text-slate-300 shrink-0 pl-0 sm:pl-3 transition-colors">
+              <span>{dateStr}</span>
+              <span>·</span>
+              <span>{readTimeMin} 分钟</span>
+              <span class="text-sky-400/70 group-hover:translate-x-0.5 group-hover:text-sky-300 transition-all">→</span>
+            </div>
+          </a>
+        </li>
+      );
+    })}
+  </ol>
+</section>
