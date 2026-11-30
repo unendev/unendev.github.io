@@ -31,16 +31,42 @@ function getAllFiles(dir, fileList = []) {
   return fileList;
 }
 
-function updateMarkdownReferences(oldRelPath, newRelPath) {
-  if (!fs.existsSync(BLOG_DIR)) return;
-  const mdFiles = fs.readdirSync(BLOG_DIR).filter((f) => f.endsWith('.md') || f.endsWith('.mdx'));
-  for (const f of mdFiles) {
-    const p = path.join(BLOG_DIR, f);
-    const content = fs.readFileSync(p, 'utf8');
-    if (content.includes(oldRelPath)) {
-      const updated = content.replaceAll(oldRelPath, newRelPath);
-      fs.writeFileSync(p, updated, 'utf8');
-      console.log(`[img-opt] Updated reference in ${f}: ${oldRelPath} -> ${newRelPath}`);
+function loadBlogPosts() {
+  if (!fs.existsSync(BLOG_DIR)) return [];
+  return fs
+    .readdirSync(BLOG_DIR)
+    .filter((f) => f.endsWith('.md') || f.endsWith('.mdx'))
+    .map((f) => {
+      const filePath = path.join(BLOG_DIR, f);
+      return {
+        file: f,
+        filePath,
+        content: fs.readFileSync(filePath, 'utf8'),
+      };
+    });
+}
+
+function findReferencingPosts(posts, ...webPaths) {
+  const candidates = [...new Set(webPaths.flatMap((p) => [p, encodeURI(p)]))];
+  return posts.filter((post) => candidates.some((candidate) => post.content.includes(candidate)));
+}
+
+function updatePostReferences(posts, oldWebPath, newWebPath) {
+  const replacements = [
+    [oldWebPath, newWebPath],
+    [encodeURI(oldWebPath), encodeURI(newWebPath)],
+  ];
+  for (const post of posts) {
+    let updated = post.content;
+    for (const [fromPath, toPath] of replacements) {
+      if (updated.includes(fromPath)) {
+        updated = updated.replaceAll(fromPath, toPath);
+      }
+    }
+    if (updated !== post.content) {
+      post.content = updated;
+      fs.writeFileSync(post.filePath, updated, 'utf8');
+      console.log(`[img-opt] Updated reference in ${post.file}: ${oldWebPath} -> ${newWebPath}`);
     }
   }
 }
@@ -49,6 +75,7 @@ export async function optimizeImages() {
   const startTime = Date.now();
   console.log('[img-opt] Scanning public/images/posts for unoptimized images...');
 
+  const posts = loadBlogPosts();
   const allFiles = getAllFiles(IMAGES_DIR);
   const targetFiles = allFiles.filter((filePath) => {
     const ext = path.extname(filePath).toLowerCase();
@@ -57,6 +84,7 @@ export async function optimizeImages() {
 
   let convertedCount = 0;
   let skippedCount = 0;
+  let draftSkippedCount = 0;
   let savedBytes = 0;
 
   for (const sourcePath of targetFiles) {
@@ -64,6 +92,15 @@ export async function optimizeImages() {
     const webpPath = path.join(parsed.dir, `${parsed.name}.webp`);
     const sourceStat = fs.statSync(sourcePath);
     const relSource = path.relative(IMAGES_DIR, sourcePath).replace(/\\/g, '/');
+    const oldWebPath = `/images/posts/${relSource}`;
+    const newWebPath = `/images/posts/${relSource.replace(/\.(png|jpe?g)$/i, '.webp')}`;
+
+    // Skip images not yet referenced by any exported post in src/content/blog (e.g., Pulse-only drafts)
+    const referencingPosts = findReferencingPosts(posts, oldWebPath, newWebPath);
+    if (referencingPosts.length === 0) {
+      draftSkippedCount++;
+      continue;
+    }
 
     // 增量检查：如果对应 webp 已存在且修改时间晚于源文件，则跳过
     if (fs.existsSync(webpPath)) {
@@ -101,9 +138,7 @@ export async function optimizeImages() {
       );
 
       // 同步更新 Markdown 引用并彻底清理未压缩的大源图（防止 Git 膨胀）
-      const oldWebPath = `/images/posts/${relSource}`;
-      const newWebPath = `/images/posts/${relSource.replace(/\.(png|jpe?g)$/i, '.webp')}`;
-      updateMarkdownReferences(oldWebPath, newWebPath);
+      updatePostReferences(referencingPosts, oldWebPath, newWebPath);
 
       if (!KEEP_SOURCE) {
         fs.unlinkSync(sourcePath);
@@ -118,7 +153,7 @@ export async function optimizeImages() {
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(2);
   console.log(
-    `[img-opt] Done in ${duration}s. Converted: ${convertedCount}, Cached/Skipped: ${skippedCount}, Saved: ${formatBytes(savedBytes)}`
+    `[img-opt] Done in ${duration}s. Converted: ${convertedCount}, Cached/Skipped: ${skippedCount}, Draft/Unreferenced: ${draftSkippedCount}, Saved: ${formatBytes(savedBytes)}`
   );
 }
 
