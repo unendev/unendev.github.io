@@ -17,13 +17,17 @@ topics:
   - 机制解构
   - 游戏数值
   - 数理逻辑
+series:
+  name: 《永恒轮回》数值与配装拆解
+  order: 3
+  label: 第三篇
 author: 渥奇
 comments: true
 aiCompanion: Gemini / Antigravity
 pubDate: 2026-11-30T01:05:00+08:00
 title: 《永恒轮回》数值与配装拆解（三）：全能吸血的 AOE 折算、伊萨克/雪琳续航对账与战士四象限
 tags: []
-pillar: narrative
+pillar: games
 description: 承接上、下篇暴击雪收束后的实战追问，完整记录 65 轮“吸血机制到底值不值得堆”的反推与实证：从卢米亚岛 150/120/88/145
   跳字、塞莉丝×露西娅护卫转化，到钴协议 118 防御闭环验算，再到与伊萨克、雪琳、达尔科、翡翠四类战士模板的定量对照。
 ---

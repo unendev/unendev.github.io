@@ -2,7 +2,7 @@
 title: "Nexus#3:一次贯穿前后端的bug修复"
 description: "最近，我在为我的个人网站添加新的功能，遇到了一系列问题，包括UI美化、AI总结输出不对、图表数据对接经过一番折腾，最终都得以解决  一、UI美化  我为我的计时结构添加了“事物项”标签，旨在记录那些我想要知道时长的具体事务。实际体验中，这类卡片与其他普通卡片混淆，导致体验不佳  条件化渲染与主题化设计   SortableTaskItem 中，我定义了一个核心状态判断：    基于 hasInstanceTag ，我进行了双重改造："
 pubDate: "2025-9-20"
-pillar: ai_universe
+pillar: engineering
 tags: ["React","AI","Debug","前端","后端"]
 author: "渥奇"
 aiCompanion: "Antigravity"

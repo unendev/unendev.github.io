@@ -75,7 +75,7 @@ const otherPillars = Object.values(PILLARS).filter((p) => p.id !== pillar);
     <!-- Explore Other Pillars -->
     <div class="pt-8 border-t border-[#23304a]/70">
       <h2 class="text-sm font-semibold text-slate-400 mb-4">探索其它思想支柱</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {otherPillars.map((p) => (
           <a
             href={`/pillar/${p.id}`}

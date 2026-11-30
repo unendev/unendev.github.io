@@ -17,13 +17,17 @@ topics:
   - 机制解构
   - 游戏数值
   - 数理逻辑
+series:
+  name: 《永恒轮回》数值与配装拆解
+  order: 1
+  label: 上篇
 author: 渥奇
 comments: true
 aiCompanion: Gemini / Antigravity
 pubDate: 2026-11-29T21:00:00+08:00
 title: 《永恒轮回》数值与配装拆解：防御穿透乘区、属性软上限与四位实验体的出装收敛
 tags: []
-pillar: narrative
+pillar: games
 description: 从伊舒特木桩实测、移速与攻速软上限验证，到召唤手表在雪琳身上的反转，再到芬里尔对局录像推翻死后特效流与翡翠旧档合流——一篇记录四十二轮推演与纠偏的数值账本。
 ---
 

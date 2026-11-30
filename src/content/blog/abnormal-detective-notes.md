@@ -1,7 +1,7 @@
 ---
 title: "《异病侦探》随玩实录"
 description: "国产推理解谜视觉小说《异病侦探》随玩现场与线索实录。"
-pillar: narrative
+pillar: games
 format: note
 entities: [异病侦探]
 category: narrative

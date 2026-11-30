@@ -2,7 +2,7 @@
 title: "DST模组开发-从UI崩溃到网络同步"
 description: "一、基础实现：物品与静态UI  第一阶段的目标是创建一个基础物品，右键点击可打开一个静态UI界面  1.1 组件生命周期与 nil 值错误  **问题**: 为防止重复给予物品，我使用了 inst.components.inventory:HasItemWithTag() 进行检查，但这导致了 attempt to compare nil with number  **分析**: 错误源于 HasItemWithTag 在一个 DoTa"
 pubDate: "2025-8-6"
-pillar: tools
+pillar: engineering
 tags: ["DST","Modding","Lua","游戏开发"]
 author: "渥奇"
 aiCompanion: "Antigravity"
