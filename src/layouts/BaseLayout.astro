@@ -41,19 +41,35 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
     <!-- RSS Feed Discovery -->
     <link rel="alternate" type="application/rss+xml" title="渥奇的思考卷轴" href="/feed.xml" />
 
-    <!-- Google tag (gtag.js) - Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-R0LNH4VZVX"></script>
+    <!-- Google tag (gtag.js) - Deferred post-load to keep China direct FCP/load non-blocking -->
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-R0LNH4VZVX');
+      window.addEventListener('load', function() {
+        setTimeout(function() {
+          if (document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) return;
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-R0LNH4VZVX';
+          document.head.appendChild(s);
+        }, 1200);
+      }, { once: true });
     </script>
 
-    <!-- Google Fonts: Noto Serif SC -->
+    <!-- Google Fonts: Noto Serif SC (Non-blocking async stylesheet with swap fallback) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+    </noscript>
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -68,9 +84,6 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
     <meta property="twitter:title" content={fullTitle} />
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={new URL(image, canonicalURL)} />
-
-    <!-- 100% Offline Mermaid Engine -->
-    <script is:inline src="/vendor/mermaid.min.js"></script>
   </head>
   <body class="bg-[#090d16] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
     <Header />
@@ -325,14 +338,41 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
         });
       }
 
-      // 1. 100% Offline Mermaid Renderer via Local mermaid.min.js with Async Watchdog
+      // 1. 100% Offline Mermaid Renderer (On-Demand Lazy Load: 0 bytes overhead when post has no diagrams)
+      const MERMAID_SELECTOR = 'pre.language-mermaid, pre code.language-mermaid, div.language-mermaid, pre[data-language="mermaid"]';
+      let mermaidScriptPromise: Promise<any> | null = null;
+
+      function loadMermaidEngine(): Promise<any> {
+        if ((window as any).mermaid) {
+          return Promise.resolve((window as any).mermaid);
+        }
+        if (mermaidScriptPromise) {
+          return mermaidScriptPromise;
+        }
+        mermaidScriptPromise = new Promise((resolve, reject) => {
+          const existing = document.querySelector('script[src="/vendor/mermaid.min.js"]') as HTMLScriptElement | null;
+          if (existing) {
+            existing.addEventListener('load', () => resolve((window as any).mermaid), { once: true });
+            existing.addEventListener('error', reject, { once: true });
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = '/vendor/mermaid.min.js';
+          script.async = true;
+          script.onload = () => resolve((window as any).mermaid);
+          script.onerror = (err) => reject(err);
+          document.head.appendChild(script);
+        });
+        return mermaidScriptPromise;
+      }
+
       function initMermaid() {
+        const mermaidCodeBlocks = document.querySelectorAll(MERMAID_SELECTOR);
+        if (mermaidCodeBlocks.length === 0) return;
+
         const renderBlocks = () => {
           const mermaid = (window as any).mermaid;
           if (!mermaid) return false;
-
-          const mermaidCodeBlocks = document.querySelectorAll('pre.language-mermaid, pre code.language-mermaid, div.language-mermaid, pre[data-language="mermaid"]');
-          if (mermaidCodeBlocks.length === 0) return true;
 
           try {
             mermaid.initialize({
@@ -475,18 +515,13 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
       if ((window as any).mermaid) {
         renderBlocks();
       } else {
-        let attempts = 0;
-        const maxAttempts = 60; // 60 * 50ms = 3 seconds watchdog
-        const timer = setInterval(() => {
-          attempts++;
-          if ((window as any).mermaid) {
-            clearInterval(timer);
+        loadMermaidEngine()
+          .then(() => {
             renderBlocks();
-          } else if (attempts >= maxAttempts) {
-            clearInterval(timer);
-            console.warn('[Mermaid Warning]: window.mermaid initialization timed out');
-          }
-        }, 50);
+          })
+          .catch((err) => {
+            console.warn('[Mermaid Warning]: failed to load /vendor/mermaid.min.js', err);
+          });
       }
     }
 
