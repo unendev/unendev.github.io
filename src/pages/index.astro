@@ -31,7 +31,8 @@ const latestObs = observations[0];
           <ul class="divide-y divide-[#23304a]/60">
             {observations.slice(0, 2).map(post => (
               <li class="py-2.5 first:pt-0 last:pb-0">
-                <a href={`/${post.data.legacySlug || post.slug}/`} class="block text-sm text-slate-200 hover:text-sky-300 leading-snug line-clamp-2 transition-colors">{post.data.title}</a>
+                <a href={`/${post.data.legacySlug || post.slug}/`} class="block text-sm text-slate-200 hover:text-sky-300 leading-snug line-clamp-1 transition-colors">{post.data.title}</a>
+                {post.data.description && <p class="text-xs text-slate-400 line-clamp-1 mt-1">{post.data.description}</p>}
                 <time datetime={post.data.pubDate.toISOString()} class="block text-[11px] font-mono text-slate-500 mt-1">{post.data.pubDate.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })}</time>
               </li>
             ))}
