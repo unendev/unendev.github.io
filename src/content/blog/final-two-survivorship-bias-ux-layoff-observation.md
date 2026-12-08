@@ -1,5 +1,5 @@
 ---
-format: note
+format: observation
 entities:
   - FAANG
   - 哈佛大学
@@ -23,7 +23,7 @@ description: 由一篇哈佛硕士、13年大厂经验设计师的失业自述�
 - 对人工智能重视过高 / 人工智能经验不足；
 - 缺乏足够的行业经验 / 过于专注某一领域。
 
-![原帖自述截图](/images/posts/final-two-survivorship-bias-ux-layoff-observation/source-post.webp)
+![原帖自述截图](/images/posts/final-two-survivorship-bias-ux-layoff-observation/source-post.jpg)
 
 如果只看表面，很容易得出一个“行业彻底疯了”的结论。但作为旁观者拆开来看，这件事其实有两层截然不同的视角。
 
