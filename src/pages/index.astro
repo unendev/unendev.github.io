@@ -3,32 +3,91 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import NoteCard from '../components/NoteCard.astro';
 import { PILLARS, SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import { QUOTES } from '../data/quotes';
 import { getCollection } from 'astro:content';
+
 const posts = (await getCollection('blog')).sort((a,b) => b.data.pubDate.getTime()-a.data.pubDate.getTime());
 const essays = posts.filter(p => p.data.format === 'essay');
 const notes = posts.filter(p => p.data.format === 'note');
+const observations = posts.filter(p => p.data.format === 'observation');
+const latestObs = observations[0];
 ---
 <BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION}>
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-16">
-    <section class="max-w-3xl mb-10 md:mb-12">
-      <p class="text-sm text-sky-300 mb-4">渥奇的思考卷轴</p>
-      <h1 class="text-2xl sm:text-4xl font-serif font-semibold text-slate-100 leading-relaxed mb-5 [text-wrap:balance]">让思考展开，也让片刻留下。</h1>
-      <p class="text-base text-slate-400 leading-loose max-w-2xl">记录技术与工具的实践，游戏、音乐与叙事的拆解，以及在生活里遇到并想弄明白的问题。</p>
-      <div class="flex flex-wrap gap-5 text-sm mt-6"><a class="text-sky-300 hover:underline" href="#essays">读长文 ↓</a><a class="text-slate-300 hover:text-sky-300" href="/notes/">看短札 →</a><a class="text-slate-300 hover:text-sky-300" href="/series/">看系列 →</a><a class="text-slate-300 hover:text-sky-300" href="/topics/">沿议题阅读 →</a></div>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-14">
+    <section aria-label="卷首与外部观察" class="mb-10 pb-8 md:pb-10 border-b border-[#23304a]/70 grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-12 items-center">
+      <div class="lg:col-span-2 min-w-0">
+        <blockquote id="rotating-quote" class="text-xl sm:text-2xl lg:text-[26px] font-serif font-medium text-slate-100 leading-relaxed [text-wrap:balance] transition-opacity duration-500">
+          “{QUOTES[0]}”
+        </blockquote>
+      </div>
+
+      <!-- Desktop: Borderless editorial observation list -->
+      <aside class="hidden lg:block lg:col-span-1 min-w-0 border-l border-[#23304a] pl-6" aria-labelledby="obs-title">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="obs-title" class="text-sm font-semibold text-slate-200 tracking-wide">外部观察</h2>
+          <a class="text-xs text-sky-300 hover:underline" href="/observations/">全部 →</a>
+        </div>
+        {observations.length ? (
+          <ul class="divide-y divide-[#23304a]/60">
+            {observations.slice(0, 2).map(post => (
+              <li class="py-2.5 first:pt-0 last:pb-0">
+                <a href={`/${post.data.legacySlug || post.slug}/`} class="block text-sm text-slate-200 hover:text-sky-300 leading-snug line-clamp-2 transition-colors">{post.data.title}</a>
+                <time datetime={post.data.pubDate.toISOString()} class="block text-[11px] font-mono text-slate-500 mt-1">{post.data.pubDate.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })}</time>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="text-xs text-slate-400 leading-relaxed">记录值得留意的行业动态与工具变化。</p>
+        )}
+      </aside>
+
+      <!-- Mobile: Single-line compact observation link -->
+      <a href={latestObs ? `/${latestObs.data.legacySlug || latestObs.slug}/` : '/observations/'} class="lg:hidden flex items-center justify-between gap-3 pt-4 border-t border-[#23304a]/60 text-sm">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="text-xs text-sky-300 shrink-0">外部观察</span>
+          <span class="text-slate-300 truncate">{latestObs ? latestObs.data.title : '查看全部外部观察'}</span>
+        </span>
+        <span class="text-sky-300 shrink-0">→</span>
+      </a>
     </section>
-    <nav aria-label="阅读入口" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-12">
-      {Object.values(PILLARS).map(p => <a href={`/pillar/${p.id}/`} class="rounded-xl border border-[#23304a] bg-[#111827]/60 px-5 py-4 hover:border-slate-500 transition-colors"><span class="block text-sm font-semibold text-slate-200 [text-wrap:balance]">{p.icon} {p.name}</span><span class="block text-xs text-slate-400 mt-1">{p.tagline}</span><span class="block text-[11px] font-mono text-slate-500 mt-2">{posts.filter(post => post.data.pillar === p.id).length} 篇记录</span></a>)}
+
+    <nav aria-label="阅读入口" class="grid grid-cols-3 gap-2 sm:gap-3 mb-10 md:mb-12">
+      {Object.values(PILLARS).map(p => (
+        <a href={`/pillar/${p.id}/`} class="rounded-xl border border-[#23304a] bg-[#111827]/60 px-3 py-3 sm:px-5 sm:py-4 hover:border-slate-500 transition-colors">
+          <span class="block text-xs sm:text-sm font-semibold text-slate-200 [text-wrap:balance]">{p.icon} {p.name}</span>
+          <span class="hidden sm:block text-xs text-slate-400 mt-1">{p.tagline}</span>
+          <span class="block text-[11px] font-mono text-slate-500 mt-1.5 sm:mt-2">{posts.filter(post => post.data.pillar === p.id).length} 篇记录</span>
+        </a>
+      ))}
     </nav>
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-12 items-start">
+      <section id="essays" class="lg:col-span-2 lg:col-start-1 lg:row-start-1 min-w-0 scroll-mt-24" aria-labelledby="essays-title">
+        <div class="flex items-center justify-between mb-6"><h2 id="essays-title" class="text-xl font-serif font-semibold text-slate-100">长文</h2><span class="text-xs text-slate-400">{essays.length} 篇</span></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">{essays.map(post => <ArticleCard post={post} />)}</div>
+      </section>
       <aside class="lg:col-start-3 lg:row-start-1 min-w-0" aria-labelledby="notes-title">
         <div class="flex items-center justify-between mb-2"><h2 id="notes-title" class="text-xl font-serif font-semibold text-slate-100">最近短札</h2><a class="text-sm text-sky-300 hover:underline" href="/notes/">全部 →</a></div>
         <p class="text-sm text-slate-400 leading-relaxed mb-5">留下触动，也留下尚未回答的问题。</p>
         {notes.length ? notes.slice(0,3).map(post => <NoteCard post={post} compact />) : <p class="text-sm text-slate-400 py-6">这里留给下一次值得记录的瞬间。</p>}
       </aside>
-      <section id="essays" class="lg:col-span-2 lg:col-start-1 lg:row-start-1 min-w-0 scroll-mt-24" aria-labelledby="essays-title">
-        <div class="flex items-center justify-between mb-6"><h2 id="essays-title" class="text-xl font-serif font-semibold text-slate-100">长文</h2><span class="text-xs text-slate-400">{essays.length} 篇</span></div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">{essays.map(post => <ArticleCard post={post} />)}</div>
-      </section>
     </div>
   </div>
+
+  <script define:vars={{ quotes: QUOTES }}>
+    (() => {
+      const el = document.getElementById('rotating-quote');
+      if (!el || !Array.isArray(quotes) || quotes.length <= 1) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      let idx = 0;
+      setInterval(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => {
+          idx = (idx + 1) % quotes.length;
+          el.textContent = `“${quotes[idx]}”`;
+          el.classList.remove('opacity-0');
+        }, 400);
+      }, 9000);
+    })();
+  </script>
 </BaseLayout>

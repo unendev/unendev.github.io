@@ -1,12 +1,15 @@
 ---
 import { PILLARS } from '../consts';
 const path = Astro.url.pathname;
-const links = [{href:'/',label:'首页'}, {href:'/notes/',label:'短札'}, {href:'/series/',label:'系列'}, {href:'/topics/',label:'议题'}, {href:'/tags/',label:'索引'}, {href:'/about/',label:'关于'}];
+const links = [{href:'/',label:'首页'}, {href:'/notes/',label:'短札'}, {href:'/observations/',label:'外部观察'}, {href:'/series/',label:'系列'}, {href:'/topics/',label:'议题'}, {href:'/tags/',label:'索引'}, {href:'/about/',label:'关于'}];
 const active = (href: string) => href === '/' ? path === '/' : path.startsWith(href.replace(/\/$/, ''));
 ---
 <header class="sticky top-0 z-50 backdrop-blur-md bg-[#090d16]/95 border-b border-[#23304a]/70">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-    <a href="/" class="text-base font-semibold text-slate-100 hover:text-sky-300 shrink-0">渥奇的思考卷轴</a>
+    <div class="flex items-baseline gap-3 shrink-0">
+      <a href="/" class="text-base font-semibold text-slate-100 hover:text-sky-300">渥奇的思考卷轴</a>
+      <span class="hidden xl:inline text-xs text-slate-400">让思考展开，也让片刻留下</span>
+    </div>
     <nav aria-label="主导航" class="hidden lg:flex items-center gap-1">
       {links.map(link => <a href={link.href} aria-current={active(link.href) ? 'page' : undefined} class:list={['px-3 py-2 rounded-md text-sm transition-colors',active(link.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>{link.label}</a>)}
       <details class="relative"><summary class="cursor-pointer text-sm text-slate-300 px-3 py-2 rounded-md hover:bg-slate-800/50">主题</summary><nav aria-label="主题分类" class="absolute right-0 top-full mt-2 w-64 p-2 rounded-xl bg-[#111827] border border-[#23304a] shadow-xl">{Object.values(PILLARS).map(p => <a href={`/pillar/${p.id}/`} class="block px-3 py-3 rounded-md text-sm text-slate-300 hover:bg-slate-800">{p.icon} {p.name}</a>)}</nav></details>

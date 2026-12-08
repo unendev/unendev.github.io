@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { getCollection } from 'astro:content';
+
+const observations = (await getCollection('blog'))
+  .filter(p => p.data.format === 'observation')
+  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+---
+<BaseLayout title="外部观察" description="经过筛选的行业动态、工具发布与当时判断。">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 md:py-16">
+    <p class="text-sm text-sky-300 mb-4">动态与判断</p>
+    <h1 class="text-3xl font-serif font-semibold text-slate-100 mb-5">外部观察</h1>
+    <p class="text-slate-400 leading-loose max-w-2xl mb-6">记录值得留意的工具发布、行业变化与工作流拆解。保持轻量，不强求长文完整度。</p>
+    <a href="/topics/" class="text-sm text-sky-300 hover:underline">按议题阅读 →</a>
+    <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
+      {observations.map(post => <ArticleCard post={post} />)}
+      {!observations.length && <p class="text-slate-400 py-8 sm:col-span-2">尚无外部观察记录。</p>}
+    </div>
+  </div>
+</BaseLayout>
