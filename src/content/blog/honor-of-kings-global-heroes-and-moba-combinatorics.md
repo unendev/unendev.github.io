@@ -1,5 +1,5 @@
 ---
-format: note
+format: observation
 entities:
   - 王者荣耀
   - 传说对决
@@ -13,6 +13,7 @@ entities:
   - 王者荣耀全球杯
 topics:
   - 游戏设计
+  - 行业观察
 author: 渥奇
 comments: true
 pubDate: 2026-12-11T09:46:00+08:00
