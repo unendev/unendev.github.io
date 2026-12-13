@@ -1,5 +1,5 @@
 ---
-format: observation
+format: essay
 entities:
   - 王者荣耀
   - 传说对决

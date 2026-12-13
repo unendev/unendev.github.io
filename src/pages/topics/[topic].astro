@@ -10,7 +10,7 @@ export async function getStaticPaths() {
 const { topic } = Astro.props;
 const posts = (await getCollection('blog')).filter(post => post.data.topics.includes(topic)).sort((a,b) => b.data.pubDate.getTime()-a.data.pubDate.getTime());
 ---
-<BaseLayout title={topic} description={`围绕“${topic}”的长文与短札。`}>
+<BaseLayout title={topic} description={`围绕“${topic}”的正文与短札。`}>
   <div class="max-w-3xl mx-auto px-4 sm:px-6 py-12 md:py-16">
     <a href="/topics/" class="text-sm text-sky-300 hover:underline">← 全部议题</a>
     <p class="text-xs text-slate-400 mt-10 mb-4">持续中的问题 · {posts.length} 篇记录</p><h1 class="text-3xl font-serif font-semibold text-slate-100 leading-relaxed mb-5">{topic}</h1>

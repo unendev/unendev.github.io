@@ -64,7 +64,7 @@ const latestObs = observations[0];
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-12 items-start">
       <section id="essays" class="lg:col-span-2 lg:col-start-1 lg:row-start-1 min-w-0 scroll-mt-24" aria-labelledby="essays-title">
-        <div class="flex items-center justify-between mb-6"><h2 id="essays-title" class="text-xl font-serif font-semibold text-slate-100">长文</h2><span class="text-xs text-slate-400">{essays.length} 篇</span></div>
+        <div class="flex items-center justify-between mb-6"><h2 id="essays-title" class="text-xl font-serif font-semibold text-slate-100">正文</h2><span class="text-xs text-slate-400">{essays.length} 篇</span></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">{essays.map(post => <ArticleCard post={post} />)}</div>
       </section>
       <aside class="lg:col-start-3 lg:row-start-1 min-w-0" aria-labelledby="notes-title">

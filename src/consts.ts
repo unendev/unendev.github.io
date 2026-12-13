@@ -13,6 +13,6 @@ export interface PillarInfo {
 export const PILLARS: Record<string, PillarInfo> = PILLAR_DATA;
 
 export const SITE_TITLE = "渥奇的思考卷轴";
-export const SITE_DESCRIPTION = "关于工程、AI、叙事与数字生活的长文与短札，记录值得继续追问的问题。";
+export const SITE_DESCRIPTION = "关于工程、AI、叙事与数字生活的正文与短札，记录值得继续追问的问题。";
 export const SITE_AUTHOR = "渥奇";
 export const SITE_AI_COMPANION = "Antigravity";

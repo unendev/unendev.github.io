@@ -7,11 +7,11 @@ const observations = (await getCollection('blog'))
   .filter(p => p.data.format === 'observation')
   .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
 ---
-<BaseLayout title="外部观察" description="对外界动态、产品玩法与社会切面的轻量审视与当下判断。">
+<BaseLayout title="外部观察" description="面向工具发布、产品实测与行业动态的实用观察与当下判断。">
   <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 md:py-16">
-    <p class="text-sm text-sky-300 mb-4">切面与判断</p>
+    <p class="text-sm text-sky-300 mb-4">工具与动态</p>
     <h1 class="text-3xl font-serif font-semibold text-slate-100 mb-5">外部观察</h1>
-    <p class="text-slate-400 leading-loose max-w-2xl mb-6">记录值得留意的行业动态、产品与玩法切面、以及社会现象的当下判断。偏重客观审视，点到为止，不强求长文的推演深度。</p>
+    <p class="text-slate-400 leading-loose max-w-2xl mb-6">记录值得留意的工具发布、AI 产品实测、工作流拆解与行业变化。偏向实用雷达，聚焦实情边界与当下判断。</p>
     <a href="/topics/" class="text-sm text-sky-300 hover:underline">按议题阅读 →</a>
     <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
       {observations.map(post => <ArticleCard post={post} />)}

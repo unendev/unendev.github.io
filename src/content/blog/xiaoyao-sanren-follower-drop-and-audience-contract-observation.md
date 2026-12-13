@@ -3,7 +3,7 @@ title: "逍遥散人几天掉粉几十万：随性实况主怎么撞上了“情
 description: "由 B 站一期热议的公关复盘视频引发的观察：拆解逍遥散人掉粉风波背后的粉丝结构割裂、内容契约与情绪契约冲突，以及内容创作者抗舆论风险的分水岭。"
 pubDate: 2026-12-12T21:28:00+08:00
 pillar: world
-format: observation
+format: essay
 topics:
   - 舆论观察
   - 内容生态

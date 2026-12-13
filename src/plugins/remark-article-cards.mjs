@@ -280,7 +280,7 @@ function collectInternalLinks(node, postIndex, currentFilePath, seen = new Map()
 function renderArticleCardHtml(meta, { hash = '', kicker = '', compact = false } = {}) {
   const href = `${meta.href}${hash}`;
   const pillar = meta.pillar;
-  const formatLabel = meta.format === 'note' ? '短札' : '长文';
+  const formatLabel = meta.format === 'note' ? '短札' : meta.format === 'observation' ? '外部观察' : '正文';
   const badgeStyle = `color:${pillar.color};background-color:${pillar.badgeBg};border-color:${pillar.color}40;`;
   const kickerHtml = kicker
     ? `<span class="article-embed-kicker">${escapeHtml(kicker)}</span>`
