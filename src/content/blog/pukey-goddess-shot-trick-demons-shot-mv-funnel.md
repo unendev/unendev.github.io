@@ -1,5 +1,5 @@
 ---
-format: observation
+format: essay
 entities:
   - PUKEY GODDESS SHOT TRICK
   - DEMON'S SHOT
