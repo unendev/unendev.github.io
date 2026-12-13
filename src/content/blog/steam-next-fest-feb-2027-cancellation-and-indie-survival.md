@@ -1,5 +1,5 @@
 ---
-format: observation
+format: essay
 entities:
   - Steam
   - Valve

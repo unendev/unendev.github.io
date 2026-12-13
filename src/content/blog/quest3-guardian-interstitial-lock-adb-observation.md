@@ -1,5 +1,5 @@
 ---
-format: observation
+format: essay
 entities:
   - Meta Quest 3
   - Horizon OS

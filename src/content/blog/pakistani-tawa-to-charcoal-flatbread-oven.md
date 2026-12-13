@@ -3,7 +3,7 @@ title: "从巴基斯坦巨型铁板锅聊到梅干菜扣肉饼：街头炊具的
 description: "由一张巴基斯坦街头巨型 Tawa 铁板锅视频截图引发的观察：拆解南亚大油锅的分区与单手套逻辑、手抓饼与家常炒菜的隐形用油账，以及炭火缸炉贴壁烤饼背后的热力学、空间效率与卫生边界。"
 pubDate: "2026-12-13T10:25:00+08:00"
 pillar: world
-format: observation
+format: essay
 topics:
   - 饮食观察
   - 生活物理
