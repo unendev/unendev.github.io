@@ -1,0 +1,74 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+interface ToyItem {
+  slug: string;
+  title: string;
+  status: string;
+  tech: string;
+  summary: string;
+  href: string;
+  date: string;
+}
+
+const TOYS: ToyItem[] = [
+  {
+    slug: 'moyu-surf',
+    title: 'LabSurf · 机房摸鱼冲浪',
+    status: '已封存 · 原型 V2',
+    tech: 'HTML5 Canvas 2D · Web Audio API · 纯静态',
+    summary:
+      '参考 Edge Surf 手感改造的大学生机房摸鱼冲浪小游戏。包含五层海面水效、404/DDL 立体浮标、巡逻老师追击、每日同图种子，以及一键切换高仿真 VS Code 实验代码界面的老板键（B / Esc）。',
+    href: '/toys/moyu-surf/index.html',
+    date: '2026-12',
+  },
+];
+---
+
+<BaseLayout title="玩具厂" description="随手做的小网页、交互原型与可运行的手工实验标本。">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
+    <header class="mb-10 pb-6 border-b border-[#23304a]/70">
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">玩具厂</h1>
+          <p class="text-sm text-slate-400 mt-2">
+            随手做的小网页、实验原型与交互标本。不设宏大目标，只留作可运行的制作记录。
+          </p>
+        </div>
+        <span class="text-xs font-mono text-slate-500">
+          {TOYS.length} 件标本
+        </span>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {TOYS.map((toy) => (
+        <article class="flex flex-col justify-between rounded-xl border border-[#23304a] bg-[#111827]/70 p-6 hover:border-sky-500/40 transition-colors">
+          <div>
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-800/90 text-slate-300 border border-[#23304a]">
+                {toy.status}
+              </span>
+              <span class="text-xs font-mono text-slate-500">{toy.date}</span>
+            </div>
+
+            <h2 class="text-lg font-semibold text-slate-100 mb-2">{toy.title}</h2>
+            <p class="text-sm text-slate-400 leading-relaxed mb-4">{toy.summary}</p>
+          </div>
+
+          <div class="pt-4 border-t border-[#23304a]/60 flex items-center justify-between gap-4">
+            <span class="text-xs text-slate-500 font-mono truncate">{toy.tech}</span>
+            <a
+              href={toy.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition-colors"
+            >
+              打开试玩 →
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

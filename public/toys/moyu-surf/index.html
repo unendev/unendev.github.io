@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LabSurf · 机房摸鱼冲浪</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230ea5e9'/><path d='M6 20 Q12 13 16 18 T26 16' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 顶部 HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="stat-pill">
+          <span class="stat-label">距离</span>
+          <span id="hud-distance" class="stat-value">0 m</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">得分</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div id="hud-combo-pill" class="stat-pill combo hidden">
+          <span id="hud-combo" class="stat-value">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="meter-group" title="心态值（生命）">
+          <span class="meter-label">心态</span>
+          <div id="hud-hearts" class="pip-row"></div>
+        </div>
+        <div class="meter-group" title="Wi-Fi 冲刺能量 (Shift / E)">
+          <span class="meter-label">Wi-Fi</span>
+          <div id="hud-boosts" class="pip-row"></div>
+        </div>
+        <div id="hud-shield-badge" class="shield-badge hidden">免点名护盾</div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-mute" class="hud-btn" type="button" title="静音切换 (M)">音效: 开</button>
+        <button id="btn-boss" class="hud-btn boss-btn" type="button" title="一键伪装成实验代码 (B / Esc)">伪装 (B)</button>
+      </div>
+    </header>
+
+    <!-- 老师追击警戒条 -->
+    <div id="teacher-alert" class="teacher-alert hidden">
+      <span>注意：老师正在靠近！加速甩开或吃波浪带</span>
+    </div>
+
+    <!-- 信号波动特殊事件提示条 -->
+    <div id="surge-alert" class="surge-alert hidden">
+      <span>校园网信号波动 · 双倍学分浪潮中</span>
+    </div>
+
+    <!-- 开始界面 -->
+    <section id="start-screen" class="overlay">
+      <div class="panel">
+        <div class="panel-tag">机房课专用 · 免安装网页版</div>
+        <h1>LabSurf 摸鱼冲浪</h1>
+        <p class="subtitle">踩上机械键盘冲浪板，在早八信息洪流里躲避 DDL、404 礁石与巡逻老师。</p>
+
+        <div class="best-bar">
+          <div>
+            <span class="best-label">历史最佳距离</span>
+            <strong id="best-distance">0 m</strong>
+          </div>
+          <div>
+            <span class="best-label">最高摸鱼分</span>
+            <strong id="best-score">0</strong>
+          </div>
+          <label class="ghost-toggle">
+            <input type="checkbox" id="toggle-ghost" checked />
+            <span>同屏上局残影</span>
+          </label>
+        </div>
+
+        <div class="mode-row">
+          <button id="mode-daily" class="mode-btn active" type="button">每日同图挑战</button>
+          <button id="mode-random" class="mode-btn" type="button">自由随机赛道</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-item"><kbd>A / D</kbd> 或 <kbd>← / →</kbd><span>切浪转向（支持鼠标跟随）</span></div>
+          <div class="control-item"><kbd>W / S</kbd> 或 <kbd>↑ / ↓</kbd><span>减速控盘 / 俯冲加速</span></div>
+          <div class="control-item"><kbd>Space</kbd> / <kbd>左键</kbd><span>跳跃越过矮浮标</span></div>
+          <div class="control-item"><kbd>Shift</kbd> / <kbd>右键</kbd><span>满格 Wi-Fi 破障冲刺</span></div>
+          <div class="control-item highlight"><kbd>B</kbd> 或 <kbd>Esc</kbd><span>一键老板键（秒切实验代码）</span></div>
+        </div>
+
+        <button id="btn-start" class="primary-btn" type="button">下水摸鱼 (Space)</button>
+      </div>
+    </section>
+
+    <!-- 结算界面 -->
+    <section id="gameover-screen" class="overlay hidden">
+      <div class="panel">
+        <div id="gameover-reason" class="panel-tag danger">心态归零</div>
+        <h2 id="gameover-rank">机房摸鱼新手</h2>
+        <div class="result-grid">
+          <div class="result-card">
+            <span>本次距离</span>
+            <strong id="res-distance">0 m</strong>
+          </div>
+          <div class="result-card">
+            <span>摸鱼得分</span>
+            <strong id="res-score">0</strong>
+          </div>
+          <div class="result-card">
+            <span>甩开老师</span>
+            <strong id="res-escaped">0 次</strong>
+          </div>
+          <div class="result-card">
+            <span>最高连击</span>
+            <strong id="res-combo">0</strong>
+          </div>
+        </div>
+        <div id="new-record-banner" class="new-record hidden">刷新个人最佳纪录，已录制本局残影</div>
+        <div class="action-row">
+          <button id="btn-retry" class="primary-btn" type="button">再来一局 (Space)</button>
+          <button id="btn-copy-result" class="secondary-btn" type="button">复制战绩发群</button>
+        </div>
+        <p id="copy-feedback" class="copy-feedback"></p>
+      </div>
+    </section>
+
+    <!-- 切回缓冲提示 -->
+    <div id="resume-banner" class="resume-banner hidden">
+      <span>已从伪装模式返回，按任意键或点击继续</span>
+    </div>
+
+    <!-- 老板键伪装界面：VS Code C语言实验报告代码编辑器 -->
+    <section id="boss-overlay" class="boss-overlay hidden" aria-hidden="true">
+      <div class="vscode-titlebar">
+        <div class="vscode-menu">
+          <span>File</span><span>Edit</span><span>Selection</span><span>View</span><span>Go</span><span>Run</span><span>Terminal</span><span>Help</span>
+        </div>
+        <div class="vscode-title">linked_list_lab3.c - DataStructure_Experiment - Visual Studio Code</div>
+        <button id="btn-boss-exit" class="boss-exit-hint" type="button" title="返回游戏 (B / Esc)">Ln 42, Col 18 &nbsp;|&nbsp; UTF-8 &nbsp;|&nbsp; C</button>
+      </div>
+      <div class="vscode-body">
+        <aside class="vscode-sidebar">
+          <div class="sidebar-header">EXPLORER</div>
+          <div class="sidebar-folder">DATASTRUCTURE_LAB</div>
+          <div class="sidebar-file">README.md</div>
+          <div class="sidebar-file active">linked_list_lab3.c</div>
+          <div class="sidebar-file">stack_queue.h</div>
+          <div class="sidebar-file">test_cases.txt</div>
+        </aside>
+        <main class="vscode-main">
+          <div class="vscode-tabs">
+            <div class="vscode-tab active">linked_list_lab3.c</div>
+            <div class="vscode-tab">stack_queue.h</div>
+          </div>
+          <div class="vscode-editor" contenteditable="true" spellcheck="false">
+<pre><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+/* 实验三：单链表的就地逆置与时间复杂度分析 */
+typedef struct ListNode {
+    int val;
+    struct ListNode *next;
+} ListNode;
+
+ListNode* createNode(int val) {
+    ListNode* node = (ListNode*)malloc(sizeof(ListNode));
+    if (!node) return NULL;
+    node-&gt;val = val;
+    node-&gt;next = NULL;
+    return node;
+}
+
+ListNode* reverseList(ListNode* head) {
+    ListNode *prev = NULL;
+    ListNode *curr = head;
+    while (curr != NULL) {
+        ListNode *nextTemp = curr-&gt;next;
+        curr-&gt;next = prev;
+        prev = curr;
+        curr = nextTemp;
+    }
+    return prev;
+}
+
+int main(void) {
+    int arr[] = {10, 20, 30, 40, 50};
+    ListNode *head = NULL, *tail = NULL;
+    for (int i = 0; i &lt; 5; i++) {
+        ListNode *n = createNode(arr[i]);
+        if (!head) head = tail = n;
+        else { tail-&gt;next = n; tail = n; }
+    }
+    head = reverseList(head);
+    for (ListNode *p = head; p != NULL; p = p-&gt;next) {
+        printf("%d ", p-&gt;val);
+    }
+    printf("\n[Done] Time: O(n), Space: O(1)\n");
+    return 0;
+}</code></pre>
+          </div>
+          <div class="vscode-terminal">
+            <div class="terminal-tabs"><span>PROBLEMS</span><span>OUTPUT</span><span class="active">TERMINAL</span></div>
+            <div class="terminal-content">
+              <div>PS D:\Courses\DataStructure\Lab3&gt; gcc linked_list_lab3.c -o lab3.exe &amp;&amp; .\lab3.exe</div>
+              <div class="terminal-out">50 40 30 20 10</div>
+              <div class="terminal-out">[Done] Time: O(n), Space: O(1)</div>
+              <div>PS D:\Courses\DataStructure\Lab3&gt; <span class="cursor-blink">_</span></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
