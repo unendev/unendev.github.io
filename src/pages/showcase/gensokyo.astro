@@ -4,12 +4,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 <BaseLayout title="众神眷恋幻想乡" description="《众神眷恋幻想乡》· 幻想乡之恋 — 纯净阅读">
   <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-    <!-- Top Reader Bar -->
-    <div class="sticky top-16 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 py-3 mb-8 bg-[#090d16]/95 backdrop-blur-md border-b border-[#23304a]/70 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+    <!-- Floating HUD Bar (hidden while reading, click middle of article to toggle) -->
+    <div
+      id="reader-hud"
+      class="fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl px-4 py-2.5 rounded-2xl bg-[#0d131f]/95 backdrop-blur-md border border-[#23304a] shadow-2xl flex flex-wrap items-center justify-between gap-3 opacity-0 pointer-events-none -translate-y-2 transition-all duration-200"
+      aria-hidden="true"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
         <a href="/showcase/" class="text-xs text-sky-300 hover:underline shrink-0">← 返回橱窗</a>
         <span class="text-slate-600">/</span>
-        <h1 class="text-sm font-serif font-semibold text-slate-200 truncate">众神眷恋幻想乡</h1>
+        <span class="text-xs font-serif font-semibold text-slate-200 truncate">众神眷恋幻想乡</span>
       </div>
 
       <div class="flex items-center gap-2">
@@ -23,7 +27,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <select
           id="chapter-select"
           aria-label="选择章节"
-          class="max-w-[160px] sm:max-w-[220px] px-2.5 py-1.5 rounded-md border border-[#23304a] bg-[#111827] text-xs text-slate-200 focus:outline-none focus:border-sky-500"
+          class="max-w-[150px] sm:max-w-[210px] px-2.5 py-1.5 rounded-md border border-[#23304a] bg-[#111827] text-xs text-slate-200 focus:outline-none focus:border-sky-500"
         >
           <option value="0">加载目录中...</option>
         </select>
@@ -37,11 +41,14 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       </div>
     </div>
 
-    <!-- Chapter Content -->
-    <article id="reader-article" class="min-h-[60vh]">
+    <!-- Chapter Content (click reading area to toggle HUD) -->
+    <article id="reader-article" class="min-h-[60vh] cursor-pointer select-text">
       <header class="mb-8 pb-5 border-b border-[#23304a]/60">
-        <p id="chapter-meta" class="text-xs font-mono text-slate-500 mb-2">第 1 章</p>
-        <h2 id="chapter-title" class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">正在加载...</h2>
+        <div class="flex items-center justify-between gap-4 mb-2">
+          <p id="chapter-meta" class="text-xs font-mono text-slate-500">第 1 章</p>
+          <span class="text-[11px] text-slate-500">轻点正文呼出目录与翻页</span>
+        </div>
+        <h1 id="chapter-title" class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">正在加载...</h1>
       </header>
 
       <div id="chapter-body" class="space-y-4 text-[17px] leading-[1.9] text-slate-200 font-serif">
@@ -72,6 +79,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   <script>
     (() => {
       const STORAGE_KEY = 'showcase_novel_gensokyo_idx';
+      const hudEl = document.getElementById('reader-hud');
+      const articleEl = document.getElementById('reader-article');
       const selectEl = document.getElementById('chapter-select') as HTMLSelectElement | null;
       const metaEl = document.getElementById('chapter-meta');
       const titleEl = document.getElementById('chapter-title');
@@ -90,6 +99,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
       let chapters: Chapter[] = [];
       let currentIdx = 0;
+      let hudOpen = false;
+
+      function setHud(open: boolean) {
+        hudOpen = open;
+        if (!hudEl) return;
+        hudEl.classList.toggle('opacity-0', !open);
+        hudEl.classList.toggle('pointer-events-none', !open);
+        hudEl.classList.toggle('-translate-y-2', !open);
+        hudEl.setAttribute('aria-hidden', String(!open));
+      }
 
       function renderChapter(idx: number, scrollTop = true) {
         if (!chapters.length) return;
@@ -121,8 +140,18 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         if (nextTop) nextTop.disabled = isLast;
         if (nextBottom) nextBottom.disabled = isLast;
 
-        if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (scrollTop) {
+          setHud(false);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
+
+      articleEl?.addEventListener('click', (e) => {
+        const sel = window.getSelection()?.toString();
+        if (sel && sel.length > 0) return;
+        if ((e.target as HTMLElement)?.closest('a, button, select')) return;
+        setHud(!hudOpen);
+      });
 
       fetch('/data/novel-gensokyo.json')
         .then((r) => r.json())
@@ -155,6 +184,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       nextBottom?.addEventListener('click', () => renderChapter(currentIdx + 1));
 
       document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && hudOpen) setHud(false);
         if (e.target instanceof HTMLSelectElement) return;
         if (e.key === 'ArrowLeft' && currentIdx > 0) renderChapter(currentIdx - 1);
         if (e.key === 'ArrowRight' && currentIdx < chapters.length - 1) renderChapter(currentIdx + 1);
