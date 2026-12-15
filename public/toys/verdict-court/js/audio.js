@@ -1,5 +1,5 @@
-// Procedural Web Audio API sound effects for The Verdict Courtroom
-// Zero external audio files required.
+// Procedural Indie Horror / Courtroom Web Audio Synthesizer
+// Includes: voice blips, table slam, porcelain crack, mask shatter, heartbeat, gavel impact.
 
 export class SoundEngine {
   constructor() {
@@ -23,138 +23,154 @@ export class SoundEngine {
     this.muted = !!flag;
   }
 
-  playSpotlight() {
+  playVoiceBlip(pitchBase = 155) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    const f = pitchBase + (Math.random() - 0.5) * 28;
+    osc.frequency.setValueAtTime(f, now);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 520;
+    gain.gain.setValueAtTime(0.032, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.046);
+  }
+
+  playHeartbeat(intensity = 0.6) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.16].forEach((offset, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(i === 0 ? 74 : 58, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(32, now + offset + 0.12);
+      gain.gain.setValueAtTime((i === 0 ? 0.16 : 0.11) * intensity, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.15);
+    });
+  }
+
+  playTableSlam() {
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(190, now + 0.055);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.frequency.setValueAtTime(125, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 0.18);
+    gain.gain.setValueAtTime(0.36, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.065);
+    osc.stop(now + 0.25);
   }
 
-  playPaper() {
+  playCrack() {
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const bufferSize = Math.floor(ctx.sampleRate * 0.16);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+    const len = Math.floor(ctx.sampleRate * 0.09);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.16));
     }
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 1800;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+  }
 
+  playShatter() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * 0.36);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1600, now);
-    filter.Q.value = 1.2;
-
+    filter.frequency.value = 2600;
+    filter.Q.value = 0.8;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-
-    noise.connect(filter).connect(gain).connect(ctx.destination);
-    noise.start(now);
+    gain.gain.setValueAtTime(0.34, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
   }
 
   playGavel() {
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
-
-    // 1. Heavy wood body thump
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(165, now);
-    osc.frequency.exponentialRampToValueAtTime(42, now + 0.22);
-    gain.gain.setValueAtTime(0.42, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + 0.28);
+    gain.gain.setValueAtTime(0.48, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.36);
-
-    // 2. Sharp wood crack transient
-    const bufLen = Math.floor(ctx.sampleRate * 0.09);
-    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) {
-      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.18));
-    }
-    const noise = ctx.createBufferSource();
-    noise.buffer = buf;
-    const filt = ctx.createBiquadFilter();
-    filt.type = 'lowpass';
-    filt.frequency.setValueAtTime(1100, now);
-    const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.32, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-    noise.connect(filt).connect(nGain).connect(ctx.destination);
-    noise.start(now);
+    osc.stop(now + 0.44);
+    this.playCrack();
   }
 
-  playVerdictCorrect() {
+  playWrongChord() {
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const notes = [293.66, 440.0, 587.33]; // D4 - A4 - D5 solemn fifth
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.07);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.07);
-      gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.07 + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.9);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now + idx * 0.07);
-      osc.stop(now + idx * 0.07 + 0.95);
-    });
-  }
-
-  playVerdictWrong() {
-    const ctx = this._ensure();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = [185.0, 130.81]; // Dissonant tritone drop
-    notes.forEach((freq, idx) => {
+    [155.56, 110.0].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 620;
-      gain.gain.setValueAtTime(0.11, now + idx * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.65);
-      osc.connect(filter).connect(gain).connect(ctx.destination);
-      osc.start(now + idx * 0.09);
-      osc.stop(now + idx * 0.09 + 0.7);
+      osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.value = 460;
+      gain.gain.setValueAtTime(0.14, now + idx * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.75);
+      osc.connect(filt).connect(gain).connect(ctx.destination);
+      osc.start(now + idx * 0.1);
+      osc.stop(now + idx * 0.1 + 0.8);
     });
   }
 
-  playRelic() {
+  playSelect() {
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
-    [523.25, 659.25, 783.99].forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-      gain.gain.setValueAtTime(0.09, now + idx * 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.45);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now + idx * 0.06);
-      osc.stop(now + idx * 0.06 + 0.48);
-    });
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(360, now);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
   }
 }

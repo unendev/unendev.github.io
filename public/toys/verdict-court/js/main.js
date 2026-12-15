@@ -2,7 +2,9 @@ import {
   createRng,
   generateSeedCode,
   generateCase,
-  buildProofSummary,
+  resolveStare,
+  resolvePress,
+  resolveConfront,
   RELIC_POOL,
 } from './logic-engine.js';
 import { Courtroom3D } from './courtroom-3d.js';
@@ -16,615 +18,513 @@ const state = {
   act: 1,
   maxActs: 5,
   endless: false,
-  credibility: 3,
-  maxCredibility: 3,
-  ap: 3,
-  maxAp: 3,
-  score: 0,
-  casesSolved: 0,
-  relics: [], // array of relic objects
-  pocketWatchUsed: false,
+  seals: 3,
+  maxSeals: 3,
+  extraCandles: 0,
+  relics: new Set(),
+  relicObjs: [],
   currentCase: null,
-  selectedIndex: 0,
-  isAnimatingVerdict: false,
-  pendingNextAction: null, // 'relic' | 'next_case' | 'victory' | 'defeat'
+  selectedIndex: -1, // -1 = wide overview, 0..3 = focused close-up
+  locked: false,
+  pendingNext: null,
+  liveBpm: 0,
+  solvedCount: 0,
 };
 
-// DOM References
 const el = {
   viewport: document.getElementById('viewport-3d'),
-  actPill: document.getElementById('act-pill'),
-  caseTitle: document.getElementById('case-title'),
-  modifierBadge: document.getElementById('modifier-badge'),
-  credPips: document.getElementById('cred-pips'),
-  apPips: document.getElementById('ap-pips'),
-  apNum: document.getElementById('ap-num'),
-  scoreVal: document.getElementById('score-val'),
-  btnSeed: document.getElementById('btn-seed'),
+  stampAct: document.getElementById('stamp-act'),
+  meterCandles: document.getElementById('meter-candles'),
+  meterSeals: document.getElementById('meter-seals'),
+  meterSeed: document.getElementById('meter-seed'),
+  wideHint: document.getElementById('wide-hint'),
+  seatTabs: document.getElementById('seat-tabs'),
+  relicLine: document.getElementById('relic-line'),
+  speakerName: document.getElementById('speaker-name'),
+  speakerMeta: document.getElementById('speaker-meta'),
+  dialogueText: document.getElementById('dialogue-text'),
+  notesStrip: document.getElementById('notes-strip'),
+  bpmVal: document.getElementById('bpm-val'),
+  crackVal: document.getElementById('crack-val'),
+  ecgCanvas: document.getElementById('ecg-canvas'),
+  btnWide: document.getElementById('btn-wide'),
   btnMute: document.getElementById('btn-mute'),
   btnRestart: document.getElementById('btn-restart'),
-  crimeDesc: document.getElementById('crime-desc'),
-  evidenceList: document.getElementById('evidence-list'),
-  suspectMiniList: document.getElementById('suspect-mini-list'),
-  selName: document.getElementById('sel-name'),
-  selRole: document.getElementById('sel-role'),
-  selRoman: document.getElementById('sel-roman'),
-  btnMarkCleared: document.getElementById('btn-mark-cleared'),
-  btnMarkSuspect: document.getElementById('btn-mark-suspect'),
-  selLoc: document.getElementById('sel-loc'),
-  selItem: document.getElementById('sel-item'),
-  selInitStmt: document.getElementById('sel-init-stmt'),
-  selTruthBadge: document.getElementById('sel-truth-badge'),
-  crossBox: document.getElementById('cross-box'),
-  selCrossStmt: document.getElementById('sel-cross-stmt'),
-  btnCross: document.getElementById('btn-cross'),
+  btnStare: document.getElementById('btn-stare'),
+  btnPress: document.getElementById('btn-press'),
+  btnConfront: document.getElementById('btn-confront'),
   btnVerdict: document.getElementById('btn-verdict'),
-  verdictLabel: document.getElementById('verdict-label'),
-  speedBonusHint: document.getElementById('speed-bonus-hint'),
-  relicsStrip: document.getElementById('relics-strip'),
-  toast: document.getElementById('toast'),
-  modalTitle: document.getElementById('modal-title'),
-  seedInput: document.getElementById('seed-input'),
-  btnStartRun: document.getElementById('btn-start-run'),
-  modalVerdict: document.getElementById('modal-verdict'),
-  verdictKicker: document.getElementById('verdict-kicker'),
-  verdictTitle: document.getElementById('verdict-title'),
-  verdictSub: document.getElementById('verdict-sub'),
-  proofList: document.getElementById('proof-list'),
-  btnVerdictNext: document.getElementById('btn-verdict-next'),
-  modalRelic: document.getElementById('modal-relic'),
-  relicDraftGrid: document.getElementById('relic-draft-grid'),
-  btnSkipRelic: document.getElementById('btn-skip-relic'),
-  modalEnd: document.getElementById('modal-end'),
+  ovTitle: document.getElementById('ov-title'),
+  btnStart: document.getElementById('btn-start'),
+  ovVerdict: document.getElementById('ov-verdict'),
+  vdKicker: document.getElementById('vd-kicker'),
+  vdTitle: document.getElementById('vd-title'),
+  vdBody: document.getElementById('vd-body'),
+  btnVdNext: document.getElementById('btn-vd-next'),
+  ovRelic: document.getElementById('ov-relic'),
+  relicGrid: document.getElementById('relic-grid'),
+  ovEnd: document.getElementById('ov-end'),
   endKicker: document.getElementById('end-kicker'),
   endTitle: document.getElementById('end-title'),
-  endSub: document.getElementById('end-sub'),
-  endStats: document.getElementById('end-stats'),
+  endBody: document.getElementById('end-body'),
   btnEndless: document.getElementById('btn-endless'),
   btnNewRun: document.getElementById('btn-new-run'),
 };
 
-let toastTimer = null;
-function showToast(msg) {
-  el.toast.textContent = msg;
-  el.toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400);
+// === Typewriter Engine with Indie Voice Blips ===
+let typeTimer = null;
+function typeDialogue(text, pitch = 155) {
+  clearInterval(typeTimer);
+  el.dialogueText.textContent = '';
+  let i = 0;
+  typeTimer = setInterval(() => {
+    if (i >= text.length) {
+      clearInterval(typeTimer);
+      return;
+    }
+    const ch = text[i];
+    el.dialogueText.textContent += ch;
+    if (i % 2 === 0 && ch !== ' ' && ch !== '…' && ch !== '，' && ch !== '。') {
+      sound.playVoiceBlip(pitch);
+    }
+    i++;
+  }, 24);
 }
 
-function hasRelic(id) {
-  return state.relics.some((r) => r.id === id);
-}
+// === Live Phosphor ECG Oscilloscope Renderer ===
+const ecgCtx = el.ecgCanvas.getContext('2d');
+const ecgSamples = new Array(74).fill(0);
+let ecgPhase = 0;
+let lastBeatSound = 0;
 
-// Initialize 3D Courtroom
+function tickEcg() {
+  requestAnimationFrame(tickEcg);
+  const w = el.ecgCanvas.width;
+  const h = el.ecgCanvas.height;
+  const bpm = state.liveBpm;
+
+  if (bpm > 0) {
+    const beatsPerSec = bpm / 60;
+    ecgPhase += beatsPerSec * (1 / 60);
+    if (ecgPhase >= 1) {
+      ecgPhase -= 1;
+      const now = performance.now();
+      if (bpm >= 112 && now - lastBeatSound > 360 && state.selectedIndex !== -1 && !state.locked) {
+        sound.playHeartbeat(bpm >= 135 ? 0.9 : 0.45);
+        lastBeatSound = now;
+      }
+    }
+    // Classic P-QRS-T heartbeat spike shape
+    let v = 0;
+    if (ecgPhase > 0.12 && ecgPhase < 0.16) v = -0.25;
+    else if (ecgPhase >= 0.16 && ecgPhase < 0.21) v = 0.95;
+    else if (ecgPhase >= 0.21 && ecgPhase < 0.25) v = -0.45;
+    else if (ecgPhase >= 0.34 && ecgPhase < 0.44) v = 0.22;
+    else v = (Math.random() - 0.5) * 0.05;
+    ecgSamples.push(v);
+  } else {
+    ecgSamples.push((Math.random() - 0.5) * 0.03);
+  }
+  if (ecgSamples.length > 74) ecgSamples.shift();
+
+  ecgCtx.fillStyle = '#040507';
+  ecgCtx.fillRect(0, 0, w, h);
+
+  // Subtle center baseline
+  ecgCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ecgCtx.beginPath();
+  ecgCtx.moveTo(0, h / 2);
+  ecgCtx.lineTo(w, h / 2);
+  ecgCtx.stroke();
+
+  const isDanger = bpm >= 115;
+  ecgCtx.strokeStyle = bpm === 0 ? '#3a3e47' : (isDanger ? '#e03c3c' : '#78c28a');
+  ecgCtx.lineWidth = 1.6;
+  ecgCtx.beginPath();
+  for (let i = 0; i < ecgSamples.length; i++) {
+    const x = (i / (ecgSamples.length - 1)) * w;
+    const y = h / 2 - ecgSamples[i] * (h * 0.4);
+    if (i === 0) ecgCtx.moveTo(x, y);
+    else ecgCtx.lineTo(x, y);
+  }
+  ecgCtx.stroke();
+}
+tickEcg();
+
+// === 3D Low-Poly Courtroom Instance ===
 const courtroom = new Courtroom3D(el.viewport, {
-  onSelectSuspect: (idx) => {
-    selectSuspect(idx, true);
+  onSelectSuspect: (idx) => focusSeat(idx, true),
+  onPullBack: () => pullBack(true),
+  onClickGavel: () => {
+    if (state.selectedIndex !== -1) {
+      deliverVerdict();
+    } else {
+      typeDialogue('先点击选中一名嫌疑人，再敲下桌上的法槌。', 120);
+    }
   },
 });
 
-function startRun(customSeed) {
-  const seed = (customSeed || '').trim().toUpperCase() || generateSeedCode();
-  state.seed = seed;
-  state.rng = createRng(seed);
+function startRun() {
+  state.seed = generateSeedCode();
+  state.rng = createRng(state.seed);
   state.act = 1;
   state.endless = false;
-  state.credibility = 3;
-  state.maxCredibility = 3;
-  state.score = 0;
-  state.casesSolved = 0;
-  state.relics = [];
-  state.pocketWatchUsed = false;
-  state.isAnimatingVerdict = false;
+  state.seals = 3;
+  state.maxSeals = 3;
+  state.extraCandles = 0;
+  state.relics = new Set();
+  state.relicObjs = [];
+  state.solvedCount = 0;
 
-  el.btnSeed.textContent = seed;
-  el.modalTitle.classList.add('hidden');
-  el.modalEnd.classList.add('hidden');
-  el.modalVerdict.classList.add('hidden');
-  el.modalRelic.classList.add('hidden');
+  el.ovTitle.classList.add('hidden');
+  el.ovEnd.classList.add('hidden');
+  el.ovVerdict.classList.add('hidden');
+  el.ovRelic.classList.add('hidden');
 
   startCase(1);
 }
 
 function startCase(actNum) {
   state.act = actNum;
-  const c = generateCase(state.rng, actNum);
+  const bonusCandles = (state.relics.has('long_candle') ? 1 : 0) + state.extraCandles;
+  const c = generateCase(state.rng, actNum, bonusCandles);
   state.currentCase = c;
-  state.isAnimatingVerdict = false;
+  state.selectedIndex = -1;
+  state.locked = false;
+  state.liveBpm = 0;
 
-  // Base AP = 3 + modifier + Quill relic
-  let baseAp = 3 + (c.modifier.apDelta || 0) + (hasRelic('quill') ? 1 : 0);
-  state.maxAp = Math.max(2, baseAp);
-  state.ap = state.maxAp;
-
-  // Apply start-of-case Relic effects
-  // 1. Darkroom Developer: auto-reveal first evidence
-  if (hasRelic('developer') && c.evidence.length > 0) {
-    revealEvidenceAt(0, true);
-  }
-
-  // 2. Brass Pendulum: mark 1 random suspect's initial statement truth/lie
-  if (hasRelic('pendulum')) {
-    const idx = Math.floor(state.rng() * 4);
-    c.suspects[idx].truthBadge = idx === c.culprit ? 'lie' : 'truth';
-  }
-
-  // 3. Jury Letter: auto-clear 1 innocent suspect
-  if (hasRelic('jury_letter')) {
-    const innocents = c.suspects.filter((s) => s.index !== c.culprit);
-    const chosen = innocents[Math.floor(state.rng() * innocents.length)];
-    chosen.forcedCleared = true;
-    chosen.playerMark = 'cleared';
-  }
-
-  // Load 3D models & sync marks
   courtroom.loadSuspects(c.suspects);
-  courtroom.setCredibilityTilt(state.credibility, state.maxCredibility);
-  c.suspects.forEach((s) => {
-    if (s.playerMark !== 'none') {
-      courtroom.setSuspectMark(s.index, s.playerMark);
-    }
+  courtroom.syncCandles(c.maxCandles, c.candles);
+  courtroom.syncSeals(state.maxSeals, state.seals);
+
+  renderUI();
+  typeDialogue(c.note, 130);
+}
+
+function focusSeat(idx, from3D = false) {
+  if (!state.currentCase || state.locked) return;
+  if (idx < 0 || idx > 3) return;
+  state.selectedIndex = idx;
+  if (!from3D) courtroom.focusSuspect(idx);
+  sound.playSelect();
+
+  const s = state.currentCase.suspects[idx];
+  state.liveBpm = s.lastBpm;
+  renderUI();
+  typeDialogue(s.lastLine === '……' ? `（${s.seatLabel} ${s.role}「${s.name}」隔着苍白的面具沉默地注视着你。）` : s.lastLine, 140 + idx * 14);
+}
+
+function pullBack(from3D = false) {
+  if (!state.currentCase || state.locked) return;
+  state.selectedIndex = -1;
+  state.liveBpm = 0;
+  if (!from3D) courtroom.pullBackToWide();
+  sound.playSelect();
+  renderUI();
+  typeDialogue(state.currentCase.note, 125);
+}
+
+function spendCandles(cost) {
+  const c = state.currentCase;
+  c.candles = Math.max(0, c.candles - cost);
+  courtroom.syncCandles(c.maxCandles, c.candles);
+}
+
+function doStare() {
+  const c = state.currentCase;
+  if (!c || state.locked || state.selectedIndex === -1) return;
+  if (c.candles <= 0) {
+    typeDialogue('桌上的审讯蜡烛已全部熄灭。你必须立刻落槌宣判！', 110);
+    return;
+  }
+
+  const idx = state.selectedIndex;
+  const res = resolveStare(state.rng, c, idx, state.relics);
+  spendCandles(res.candlesCost);
+
+  const s = c.suspects[idx];
+  state.liveBpm = res.bpm;
+  courtroom.updateSuspectVisuals(idx, {
+    cracks: s.cracks,
+    twitch: res.twitch,
   });
 
-  state.selectedIndex = 0;
-  renderAll();
-  showToast(`第 ${actNum} 幕开庭：${c.title}`);
+  if (res.cracksAdded > 0) sound.playCrack();
+  else sound.playHeartbeat(res.bpm >= 100 ? 0.75 : 0.4);
+
+  renderUI();
+  typeDialogue(res.line, 140 + idx * 14);
 }
 
-function selectSuspect(idx, from3D = false) {
-  if (!state.currentCase || state.isAnimatingVerdict) return;
-  if (idx < 0 || idx >= 4) return;
-  state.selectedIndex = idx;
-  if (!from3D) {
-    courtroom.selectSuspect(idx);
-  }
-  sound.playSpotlight();
-  renderAll();
-}
-
-function revealEvidenceAt(evIdx, free = false) {
+function doPress() {
   const c = state.currentCase;
-  if (!c || state.isAnimatingVerdict) return;
-  const ev = c.evidence[evIdx];
-  if (!ev || ev.revealed) return;
-
-  if (!free) {
-    if (state.ap <= 0) {
-      showToast('行动点已耗尽，请根据现有线索宣判');
-      return;
-    }
-    state.ap -= 1;
-    sound.playPaper();
-  }
-
-  ev.revealed = true;
-
-  // Apply direct objective fact reveals to suspect cards
-  if (ev.type === 'reveal_loc') {
-    c.suspects[ev.target].locationRevealed = true;
-  } else if (ev.type === 'reveal_item') {
-    c.suspects[ev.target].itemRevealed = true;
-  } else if (ev.type === 'innocent_alibi') {
-    c.suspects[ev.target].forcedCleared = true;
-    c.suspects[ev.target].playerMark = 'cleared';
-    courtroom.setSuspectMark(ev.target, 'cleared');
-  }
-
-  if (!free) renderAll();
-}
-
-function crossExamineSelected() {
-  const c = state.currentCase;
-  if (!c || state.isAnimatingVerdict) return;
-  const s = c.suspects[state.selectedIndex];
-  if (s.crossExamined) return;
-  if (state.ap <= 0) {
-    showToast('行动点已耗尽，请直接宣判');
+  if (!c || state.locked || state.selectedIndex === -1) return;
+  if (c.candles <= 0) {
+    typeDialogue('桌上的审讯蜡烛已全部熄灭。你必须立刻落槌宣判！', 110);
     return;
   }
 
-  state.ap -= 1;
-  s.crossExamined = true;
-  // Always reveal real location; Magnifier relic reveals BOTH location and item!
-  if (hasRelic('magnifier')) {
-    s.locationRevealed = true;
-    s.itemRevealed = true;
+  const idx = state.selectedIndex;
+  const res = resolvePress(state.rng, c, idx, state.relics);
+  spendCandles(res.candlesCost);
+
+  const s = c.suspects[idx];
+  state.liveBpm = res.bpm;
+  sound.playTableSlam();
+  if (res.cracksAdded > 0) setTimeout(() => sound.playCrack(), 110);
+
+  courtroom.updateSuspectVisuals(idx, {
+    cracks: s.cracks,
+    fainted: s.fainted,
+    twitch: res.twitch,
+    flash: true,
+  });
+
+  renderUI();
+  typeDialogue(res.line, 145 + idx * 14);
+}
+
+function doConfront() {
+  const c = state.currentCase;
+  if (!c || state.locked || state.selectedIndex === -1) return;
+  if (c.candles <= 0) {
+    typeDialogue('桌上的审讯蜡烛已全部熄灭。你必须立刻落槌宣判！', 110);
+    return;
+  }
+
+  const idx = state.selectedIndex;
+  const res = resolveConfront(state.rng, c, idx, state.relics);
+  spendCandles(res.candlesCost);
+
+  const s = c.suspects[idx];
+  state.liveBpm = res.bpm;
+
+  if (res.broken) {
+    sound.playTableSlam();
+    setTimeout(() => sound.playCrack(), 90);
+    setTimeout(() => sound.playCrack(), 200);
   } else {
-    // Reveal whichever aligns best or location first, then item if location was already known
-    if (!s.locationRevealed) {
-      s.locationRevealed = true;
-    } else {
-      s.itemRevealed = true;
-    }
+    sound.playWrongChord();
   }
 
-  sound.playSpotlight();
-  courtroom.triggerCrossExamineAnim(s.index);
-  showToast(`已质询 ${s.seatLabel} ${s.name}，核实了档案与追问证词`);
-  renderAll();
-}
+  // Sync culprit cracks too (in case backfire calmed them down)
+  courtroom.updateSuspectVisuals(c.culprit, { cracks: c.suspects[c.culprit].cracks });
+  courtroom.updateSuspectVisuals(idx, {
+    cracks: s.cracks,
+    twitch: res.twitch,
+    flash: true,
+  });
 
-function togglePlayerMark(markType) {
-  const c = state.currentCase;
-  if (!c || state.isAnimatingVerdict) return;
-  const s = c.suspects[state.selectedIndex];
-  if (s.forcedCleared && markType !== 'cleared') {
-    showToast('该席位已被客观铁证排除');
-    return;
-  }
-  s.playerMark = s.playerMark === markType ? 'none' : markType;
-  courtroom.setSuspectMark(s.index, s.playerMark);
-  renderAll();
+  renderUI();
+  typeDialogue(res.line, 135 + idx * 14);
 }
 
 function deliverVerdict() {
   const c = state.currentCase;
-  if (!c || state.isAnimatingVerdict) return;
+  if (!c || state.locked || state.selectedIndex === -1) return;
+
+  state.locked = true;
   const accusedIdx = state.selectedIndex;
   const accused = c.suspects[accusedIdx];
-
-  if (accused.forcedCleared) {
-    showToast('该席位已被铁证排除，无需宣判');
-    return;
-  }
-
-  state.isAnimatingVerdict = true;
+  const realCulprit = c.suspects[c.culprit];
   const isCorrect = accusedIdx === c.culprit;
 
-  // Trigger 3D gavel slam animation, resolve on impact!
-  courtroom.triggerGavelSlam(accusedIdx, isCorrect, () => {
+  renderUI();
+
+  courtroom.triggerVerdictSequence(accusedIdx, c.culprit, isCorrect, () => {
     sound.playGavel();
+    if (isCorrect) {
+      setTimeout(() => sound.playShatter(), 80);
+    } else {
+      setTimeout(() => sound.playWrongChord(), 120);
+    }
 
     setTimeout(() => {
       if (isCorrect) {
-        sound.playVerdictCorrect();
-        state.casesSolved += 1;
-        const speedUnit = hasRelic('bounty_seal') ? 50 : 25;
-        const speedBonus = state.ap * speedUnit;
-        const baseReward = 60 + (c.modifier.scoreBonus || 0);
-        const totalGain = baseReward + speedBonus;
-        state.score += totalGain;
+        state.solvedCount += 1;
+        const finishedTour = !state.endless && state.act >= state.maxActs;
+        state.pendingNext = finishedTour ? 'victory' : 'relic';
 
-        let extraMsg = '';
-        if (hasRelic('iron_code') && state.ap >= 2 && state.credibility < state.maxCredibility) {
-          state.credibility += 1;
-          extraMsg = ' 【铁面法典】触发：恢复 1 点公信力。';
-        }
-
-        const isFinalVictory = !state.endless && state.act >= state.maxActs;
-        state.pendingNextAction = isFinalVictory ? 'victory' : 'relic';
-
-        showVerdictModal({
-          correct: true,
-          kicker: 'VERDICT UPHELD · 宣判成立',
-          title: `真凶落网：${accused.seatLabel} ${accused.role}「${accused.name}」`,
-          sub: `基础赏金 +${baseReward}，速决奖励（剩余 ${state.ap} AP）+${speedBonus}，合计 +${totalGain}。${extraMsg}`,
-          proofLines: buildProofSummary(c),
-          btnText: isFinalVictory ? '查看终审战绩' : '选取法庭圣物',
-        });
+        el.vdKicker.textContent = 'MASK SHATTERED · 审判成立';
+        el.vdTitle.textContent = `真凶击穿：${accused.seatLabel} ${accused.name}`;
+        el.vdBody.innerHTML =
+          `瓷面具在落槌声中炸裂。<strong>${accused.seatLabel}（${accused.role}）</strong>正是藏在阴影里的真凶。<br /><br />` +
+          `本案剩余蜡烛：<strong>${c.candles} / ${c.maxCandles}</strong>。`;
+        el.btnVdNext.textContent = finishedTour ? '查看终审结局' : '选取审讯器具';
       } else {
-        // Check Pocket Watch relic (first mistake forgiven!)
-        if (hasRelic('pocket_watch') && !state.pocketWatchUsed) {
-          state.pocketWatchUsed = true;
-          sound.playRelic();
-          accused.forcedCleared = true;
-          accused.playerMark = 'cleared';
-          courtroom.setSuspectMark(accusedIdx, 'cleared');
-          state.isAnimatingVerdict = false;
-          renderAll();
-          showToast(`【先知怀表】生效！${accused.seatLabel} 非真凶，已为你免除扣分并排除该席位`);
-          return;
-        }
+        state.seals = Math.max(0, state.seals - 1);
+        courtroom.syncSeals(state.maxSeals, state.seals);
 
-        sound.playVerdictWrong();
-        state.credibility = Math.max(0, state.credibility - 1);
-        courtroom.setCredibilityTilt(state.credibility, state.maxCredibility);
+        const dead = state.seals <= 0;
+        const finishedTour = !state.endless && state.act >= state.maxActs;
+        state.pendingNext = dead ? 'defeat' : (finishedTour ? 'victory' : 'next_case');
 
-        const isDefeat = state.credibility <= 0;
-        const isFinalAct = !state.endless && state.act >= state.maxActs;
-        state.pendingNextAction = isDefeat ? 'defeat' : (isFinalAct ? 'victory' : 'next_case');
-
-        showVerdictModal({
-          correct: false,
-          kicker: 'MISTRIAL · 误判警告',
-          title: `宣判失误：${accused.seatLabel}「${accused.name}」实为无辜`,
-          sub: isDefeat
-            ? '你的法庭公信力已归零，大审判长职务被正式罢免。'
-            : `公信力 -1（剩余 ${state.credibility} / ${state.maxCredibility}）。以下是本案完整推理复盘：`,
-          proofLines: buildProofSummary(c),
-          btnText: isDefeat ? '查看结案报告' : (isFinalAct ? '查看终审战绩' : '进入下一幕'),
-        });
+        el.vdKicker.textContent = 'MISTRIAL · 血印碎裂';
+        el.vdTitle.textContent = `误判无辜：${accused.seatLabel} ${accused.name}`;
+        el.vdBody.innerHTML =
+          `桌上一枚血蜡印应声碎裂。真正的凶手是阴影中冷笑的 <strong>${realCulprit.seatLabel} · ${realCulprit.role}「${realCulprit.name}」</strong>。<br /><br />` +
+          (dead ? '你的血印已全部耗尽，暗室审判终止。' : `剩余血印：<strong>${state.seals} / ${state.maxSeals}</strong>。`);
+        el.btnVdNext.textContent = dead ? '查看结局' : (finishedTour ? '查看终审结局' : '进入下一幕');
       }
-      renderAll();
-    }, 340);
+      el.ovVerdict.classList.remove('hidden');
+      renderUI();
+    }, 680);
   });
 }
 
-function showVerdictModal({ kicker, title, sub, proofLines, btnText }) {
-  el.verdictKicker.textContent = kicker;
-  el.verdictTitle.textContent = title;
-  el.verdictSub.textContent = sub;
-  el.proofList.innerHTML = proofLines.map((line) => `<div>${escapeHtml(line)}</div>`).join('');
-  el.btnVerdictNext.textContent = btnText;
-  el.modalVerdict.classList.remove('hidden');
-}
-
-function openRelicDraft() {
-  const ownedIds = new Set(state.relics.map((r) => r.id));
-  const available = RELIC_POOL.filter((r) => !ownedIds.has(r.id));
-
-  if (available.length === 0) {
-    state.score += 40;
-    showToast('已集齐全部圣物，转为 +40 赏金');
-    startCase(state.act + 1);
-    return;
-  }
-
-  // Deterministic pick of up to 3 relics
-  const pool = available.slice();
+function openRelicAltar() {
+  const pool = RELIC_POOL.filter((r) => !state.relics.has(r.id) || r.id === 'wax_seal');
   const picks = [];
-  while (picks.length < 3 && pool.length > 0) {
-    const idx = Math.floor(state.rng() * pool.length);
-    picks.push(pool.splice(idx, 1)[0]);
+  const copy = pool.slice();
+  while (picks.length < 3 && copy.length > 0) {
+    const i = Math.floor(state.rng() * copy.length);
+    picks.push(copy.splice(i, 1)[0]);
   }
 
-  el.relicDraftGrid.innerHTML = '';
+  el.relicGrid.innerHTML = '';
   picks.forEach((relic) => {
     const btn = document.createElement('button');
-    btn.className = 'relic-option';
+    btn.className = 'relic-card';
     btn.innerHTML = `
-      <span class="relic-opt-tag">${escapeHtml(relic.tag)}</span>
-      <span class="relic-opt-name">${escapeHtml(relic.name)}</span>
-      <span class="relic-opt-desc">${escapeHtml(relic.desc)}</span>
+      <div class="relic-name">${relic.name}</div>
+      <div class="relic-desc">${relic.desc}</div>
     `;
     btn.addEventListener('click', () => {
-      state.relics.push(relic);
-      sound.playRelic();
-      el.modalRelic.classList.add('hidden');
-      showToast(`已获得圣物：${relic.name}`);
+      sound.playSelect();
+      if (relic.id === 'wax_seal') {
+        if (state.seals < state.maxSeals) {
+          state.seals += 1;
+        } else {
+          state.extraCandles += 1;
+        }
+      } else {
+        state.relics.add(relic.id);
+        state.relicObjs.push(relic);
+      }
+      el.ovRelic.classList.add('hidden');
       startCase(state.act + 1);
     });
-    el.relicDraftGrid.appendChild(btn);
+    el.relicGrid.appendChild(btn);
   });
 
-  el.modalRelic.classList.remove('hidden');
+  el.ovRelic.classList.remove('hidden');
 }
 
-function showEndModal(victory) {
-  el.endKicker.textContent = victory ? 'TOUR COMPLETE · 巡回终审闭幕' : 'IMPEACHED · 法庭罢免';
-  el.endTitle.textContent = victory ? '黑曜石天平归于平衡' : '公信力耗尽，审判中止';
-  el.endSub.textContent = victory
-    ? `你在种子 ${state.seed} 中顺利完成 5 幕巡回庭审，捍卫了黑曜石法庭的威严。`
-    : `你在第 ${state.act} 幕因连续误判失去公信力。可以沿用相同种子复盘，或开启全新一局。`;
-
-  el.endStats.innerHTML = `
-    <div>本局种子：<strong>${escapeHtml(state.seed)}</strong></div>
-    <div>成功破获案件：<strong>${state.casesSolved}</strong> 宗</div>
-    <div>最终累计赏金：<strong>${state.score}</strong></div>
-    <div>持有法庭圣物：<strong>${state.relics.length ? state.relics.map((r) => r.name).join('、') : '无'}</strong></div>
-  `;
-
+function showEnd(victory) {
+  el.endKicker.textContent = victory ? 'THE ROOM FALLS SILENT' : 'THE GAVEL BREAKS';
+  el.endTitle.textContent = victory ? '五幕终审完成' : '血印尽碎，你被免职';
+  el.endBody.innerHTML =
+    `本局种子：<strong>${state.seed}</strong><br />` +
+    `击穿真凶总数：<strong>${state.solvedCount}</strong><br />` +
+    `桌面器具：<strong>${state.relicObjs.length ? state.relicObjs.map((r) => r.name).join(' / ') : '无'}</strong>`;
   el.btnEndless.style.display = victory ? 'inline-block' : 'none';
-  el.modalEnd.classList.remove('hidden');
+  el.ovEnd.classList.remove('hidden');
 }
 
-function renderAll() {
+function renderUI() {
   const c = state.currentCase;
   if (!c) return;
 
-  // Top Bar
-  el.actPill.textContent = state.endless ? `ENDLESS · ACT ${state.act}` : `ACT ${state.act} / ${state.maxActs}`;
-  el.caseTitle.textContent = c.title;
-  el.modifierBadge.textContent = c.modifier.name;
-  el.modifierBadge.title = c.modifier.desc;
-  el.scoreVal.textContent = String(state.score);
-  el.apNum.textContent = String(state.ap);
+  el.stampAct.textContent = state.endless
+    ? `ENDLESS · ACT ${String(state.act).padStart(2, '0')}`
+    : `ACT ${String(state.act).padStart(2, '0')} / 05 — ${c.title}`;
+  el.meterCandles.textContent = `${c.candles} / ${c.maxCandles}`;
+  el.meterSeals.textContent = state.seals > 0 ? Array(state.seals).fill('I').join(' ') : '0';
+  el.meterSeed.textContent = state.seed;
 
-  // Credibility Pips
-  el.credPips.innerHTML = '';
-  for (let i = 0; i < state.maxCredibility; i++) {
-    const pip = document.createElement('span');
-    pip.className = 'pip' + (i < state.credibility ? ' cred-on' : '');
-    el.credPips.appendChild(pip);
-  }
+  el.wideHint.style.opacity = state.selectedIndex === -1 ? '1' : '0';
+  el.relicLine.textContent = state.relicObjs.length
+    ? `桌面器具：${state.relicObjs.map((r) => r.name).join(' · ')}`
+    : '桌面器具：无';
 
-  // AP Pips
-  el.apPips.innerHTML = '';
-  for (let i = 0; i < state.maxAp; i++) {
-    const pip = document.createElement('span');
-    pip.className = 'pip' + (i < state.ap ? ' ap-on' : '');
-    el.apPips.appendChild(pip);
-  }
-
-  // Crime Description
-  el.crimeDesc.textContent = c.crime;
-
-  // Evidence Envelopes
-  el.evidenceList.innerHTML = '';
-  c.evidence.forEach((ev, idx) => {
-    const btn = document.createElement('button');
-    btn.className = 'evidence-item' + (ev.revealed ? ' revealed' : '');
-    btn.disabled = !ev.revealed && (state.ap <= 0 || state.isAnimatingVerdict);
-    btn.innerHTML = `
-      <div class="ev-top">
-        <span>${escapeHtml(ev.envelopeLabel)}</span>
-        <span>${ev.revealed ? '已拆封' : '点击拆封 (-1 AP)'}</span>
-      </div>
-      <div class="ev-body">${ev.revealed ? escapeHtml(ev.text) : '火漆密封的客观物证报告（100% 真实）'}</div>
-    `;
-    if (!ev.revealed) {
-      btn.addEventListener('click', () => revealEvidenceAt(idx, false));
-    }
-    el.evidenceList.appendChild(btn);
-  });
-
-  // 4-Suspect Mini List
-  el.suspectMiniList.innerHTML = '';
+  // Seat tabs
+  el.seatTabs.innerHTML = '';
   c.suspects.forEach((s) => {
-    const btn = document.createElement('button');
-    const markCls = s.playerMark === 'cleared' ? ' mark-cleared' : (s.playerMark === 'suspect' ? ' mark-suspect' : '');
-    btn.className = 'suspect-mini' + (s.index === state.selectedIndex ? ' active' : '') + markCls;
-
-    let badgeHtml = '';
-    if (s.forcedCleared) {
-      badgeHtml = '<span class="truth-pill is-truth">铁证清白</span>';
-    } else if (s.truthBadge === 'truth') {
-      badgeHtml = '<span class="truth-pill is-truth">测谎：真</span>';
-    } else if (s.truthBadge === 'lie') {
-      badgeHtml = '<span class="truth-pill is-lie">测谎：伪</span>';
-    } else if (s.playerMark === 'cleared') {
-      badgeHtml = '<span style="font-size:11px;color:var(--teal);">已排除</span>';
-    } else if (s.playerMark === 'suspect') {
-      badgeHtml = '<span style="font-size:11px;color:var(--crimson-bright);">重点怀疑</span>';
-    }
-
-    btn.innerHTML = `
-      <div class="mini-head">
-        <span>${escapeHtml(s.seatLabel)} · ${escapeHtml(s.role)} ${escapeHtml(s.name)}</span>
-        ${badgeHtml}
-      </div>
-      <div class="mini-quote">「${escapeHtml(s.initialStatement.text)}」</div>
-    `;
-    btn.addEventListener('click', () => selectSuspect(s.index, false));
-    el.suspectMiniList.appendChild(btn);
+    const b = document.createElement('button');
+    b.className = 'seat-tab' +
+      (s.index === state.selectedIndex ? ' active' : '') +
+      (s.cracks > 0 ? ' has-cracks' : '');
+    b.textContent = `${s.roman} · ${s.role}${s.cracks > 0 ? ` [裂${s.cracks}]` : ''}`;
+    b.addEventListener('click', () => focusSeat(s.index, false));
+    el.seatTabs.appendChild(b);
   });
 
-  // Right Panel: Selected Suspect Details
-  const s = c.suspects[state.selectedIndex];
-  el.selName.textContent = `${s.seatLabel} · ${s.name}`;
-  el.selRole.textContent = s.role;
-  el.selRoman.textContent = `SEAT ${s.roman}`;
-
-  el.btnMarkCleared.className = 'tag-btn' + (s.playerMark === 'cleared' ? ' active-cleared' : '');
-  el.btnMarkSuspect.className = 'tag-btn' + (s.playerMark === 'suspect' ? ' active-suspect' : '');
-
-  el.selLoc.textContent = s.locationRevealed ? s.realLocation : '未核实';
-  el.selLoc.className = 'fact-val' + (s.locationRevealed ? '' : ' unknown');
-
-  el.selItem.textContent = s.itemRevealed ? s.realItem : '未核实';
-  el.selItem.className = 'fact-val' + (s.itemRevealed ? '' : ' unknown');
-
-  el.selInitStmt.textContent = `「${s.initialStatement.text}」`;
-  if (s.truthBadge === 'truth') {
-    el.selTruthBadge.innerHTML = '<span class="truth-pill is-truth">测谎摆：真话</span>';
-  } else if (s.truthBadge === 'lie') {
-    el.selTruthBadge.innerHTML = '<span class="truth-pill is-lie">测谎摆：谎言</span>';
+  if (state.selectedIndex === -1) {
+    el.speakerName.textContent = '审判长席位';
+    el.speakerMeta.textContent = '全景审视中';
+    el.notesStrip.textContent = c.candles === 0 ? '蜡烛已尽：请选中一名嫌疑人并敲锤宣判。' : '点击 3D 面具人或下方席位推近逼问。';
+    el.bpmVal.textContent = '-- BPM';
+    el.bpmVal.className = 'bpm-val';
+    el.crackVal.textContent = '- / 4';
   } else {
-    el.selTruthBadge.innerHTML = '';
+    const s = c.suspects[state.selectedIndex];
+    el.speakerName.textContent = `${s.seatLabel} · ${s.name}`;
+    el.speakerMeta.textContent = `${s.role}${s.fainted ? '（失语）' : ''}`;
+    el.notesStrip.textContent = s.notes.length ? `记录：${s.notes.slice(-3).join(' ｜ ')}` : '尚未逼问此人。';
+    el.bpmVal.textContent = `${state.liveBpm} BPM`;
+    el.bpmVal.className = 'bpm-val' + (state.liveBpm >= 115 ? ' danger' : '');
+    el.crackVal.textContent = `${s.cracks} / 4`;
   }
 
-  if (s.crossExamined) {
-    el.crossBox.style.display = 'block';
-    el.selCrossStmt.textContent = `「${s.crossStatement.text}」`;
-    el.btnCross.disabled = true;
-    el.btnCross.querySelector('span').textContent = '已完成交叉质询';
-  } else {
-    el.crossBox.style.display = 'none';
-    el.btnCross.disabled = state.ap <= 0 || state.isAnimatingVerdict;
-    el.btnCross.querySelector('span').textContent = hasRelic('magnifier')
-      ? '交叉质询（追问 + 双重核实）'
-      : '交叉质询（追问 + 核实档案）';
-  }
-
-  el.verdictLabel.textContent = `敲锤宣判：指认 ${s.seatLabel} 为真凶`;
-  const speedUnit = hasRelic('bounty_seal') ? 50 : 25;
-  el.speedBonusHint.textContent = state.ap > 0 ? `速决 +${state.ap * speedUnit}` : '';
-  el.btnVerdict.disabled = state.isAnimatingVerdict || s.forcedCleared;
-
-  // Relics Strip
-  if (state.relics.length === 0) {
-    el.relicsStrip.innerHTML = '<span class="relic-empty">尚无法庭圣物（胜诉后 3 选 1 构筑）</span>';
-  } else {
-    el.relicsStrip.innerHTML = state.relics
-      .map((r) => `<span class="relic-chip" title="${escapeHtml(r.desc)}">${escapeHtml(r.name)}</span>`)
-      .join('');
-  }
+  const canAct = !state.locked && state.selectedIndex !== -1 && c.candles > 0;
+  el.btnStare.disabled = !canAct;
+  el.btnPress.disabled = !canAct;
+  el.btnConfront.disabled = !canAct;
+  el.btnVerdict.disabled = state.locked || state.selectedIndex === -1;
 }
 
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-// Event Bindings
-el.btnStartRun.addEventListener('click', () => startRun(el.seedInput.value));
-el.btnRestart.addEventListener('click', () => {
-  el.seedInput.value = '';
-  el.modalTitle.classList.remove('hidden');
-});
-el.btnNewRun.addEventListener('click', () => startRun(''));
-el.btnEndless.addEventListener('click', () => {
-  state.endless = true;
-  el.modalEnd.classList.add('hidden');
-  openRelicDraft();
-});
-
-el.btnSeed.addEventListener('click', () => {
-  if (!state.seed) return;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(state.seed).then(() => showToast(`已复制种子：${state.seed}`)).catch(() => {});
-  } else {
-    showToast(`当前种子：${state.seed}`);
-  }
-});
-
+// Event bindings
+el.btnStart.addEventListener('click', startRun);
+el.btnRestart.addEventListener('click', () => el.ovTitle.classList.remove('hidden'));
+el.btnNewRun.addEventListener('click', startRun);
+el.btnWide.addEventListener('click', () => pullBack(false));
 el.btnMute.addEventListener('click', () => {
   sound.setMuted(!sound.muted);
-  el.btnMute.textContent = sound.muted ? '音效: 关' : '音效: 开';
+  el.btnMute.textContent = sound.muted ? '[音效:关]' : '[音效:开]';
 });
 
-el.btnMarkCleared.addEventListener('click', () => togglePlayerMark('cleared'));
-el.btnMarkSuspect.addEventListener('click', () => togglePlayerMark('suspect'));
-el.btnCross.addEventListener('click', crossExamineSelected);
+el.btnStare.addEventListener('click', doStare);
+el.btnPress.addEventListener('click', doPress);
+el.btnConfront.addEventListener('click', doConfront);
 el.btnVerdict.addEventListener('click', deliverVerdict);
 
-el.btnVerdictNext.addEventListener('click', () => {
-  el.modalVerdict.classList.add('hidden');
-  const next = state.pendingNextAction;
-  if (next === 'relic') {
-    openRelicDraft();
-  } else if (next === 'next_case') {
-    startCase(state.act + 1);
-  } else if (next === 'victory') {
-    showEndModal(true);
-  } else if (next === 'defeat') {
-    showEndModal(false);
-  }
+el.btnVdNext.addEventListener('click', () => {
+  el.ovVerdict.classList.add('hidden');
+  if (state.pendingNext === 'relic') openRelicAltar();
+  else if (state.pendingNext === 'next_case') startCase(state.act + 1);
+  else if (state.pendingNext === 'victory') showEnd(true);
+  else if (state.pendingNext === 'defeat') showEnd(false);
 });
 
-el.btnSkipRelic.addEventListener('click', () => {
-  state.score += 30;
-  el.modalRelic.classList.add('hidden');
-  showToast('已跳过圣物，获得 +30 赏金');
-  startCase(state.act + 1);
+el.btnEndless.addEventListener('click', () => {
+  state.endless = true;
+  el.ovEnd.classList.add('hidden');
+  openRelicAltar();
 });
 
-// Keyboard Shortcuts
+// Keyboard controls
 window.addEventListener('keydown', (e) => {
-  if (document.activeElement === el.seedInput) {
-    if (e.key === 'Enter') startRun(el.seedInput.value);
-    return;
-  }
-  const anyModalOpen =
-    !el.modalTitle.classList.contains('hidden') ||
-    !el.modalVerdict.classList.contains('hidden') ||
-    !el.modalRelic.classList.contains('hidden') ||
-    !el.modalEnd.classList.contains('hidden');
-  if (anyModalOpen) return;
+  const modalOpen =
+    !el.ovTitle.classList.contains('hidden') ||
+    !el.ovVerdict.classList.contains('hidden') ||
+    !el.ovRelic.classList.contains('hidden') ||
+    !el.ovEnd.classList.contains('hidden');
+  if (modalOpen) return;
 
-  if (e.key >= '1' && e.key <= '4') {
-    selectSuspect(Number(e.key) - 1, false);
-  } else if (e.key.toLowerCase() === 'q') {
-    crossExamineSelected();
-  } else if (e.key.toLowerCase() === 'm') {
-    el.btnMute.click();
+  if (e.key >= '1' && e.key <= '4') focusSeat(Number(e.key) - 1, false);
+  else if (e.key === 'Escape') pullBack(false);
+  else if (e.key.toLowerCase() === 'q') doStare();
+  else if (e.key.toLowerCase() === 'w') doPress();
+  else if (e.key.toLowerCase() === 'e') doConfront();
+  else if (e.code === 'Space') {
+    e.preventDefault();
+    deliverVerdict();
   }
 });
 
-// Preload background 3D scene behind Title Modal so it looks dramatic immediately!
-state.rng = createRng('PREVIEW-COURT');
-const previewCase = generateCase(state.rng, 1);
-courtroom.loadSuspects(previewCase.suspects);
+// Background 3D preview behind Title Slab
+state.rng = createRng('PREVIEW');
+const prev = generateCase(state.rng, 1, 0);
+courtroom.loadSuspects(prev.suspects);
+courtroom.syncCandles(5, 5);
+courtroom.syncSeals(3, 3);

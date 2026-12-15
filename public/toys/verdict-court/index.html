@@ -3,196 +3,132 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>黑曜石法庭 · THE VERDICT</title>
+  <title>逼问 · CORNERED</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <div id="viewport-3d" aria-label="3D 审判庭场景"></div>
-  <div class="vignette"></div>
+  <div id="viewport-3d"></div>
+  <div class="crt-overlay"></div>
 
   <div id="hud">
-    <!-- Top Status Bar -->
-    <header class="top-bar hud-interactive">
-      <div class="brand-block">
-        <span id="act-pill" class="act-pill">ACT 1 / 5</span>
-        <h1 id="case-title" class="case-title">黑曜石法庭</h1>
-        <span id="modifier-badge" class="modifier-badge">常规听证</span>
-      </div>
-
-      <div class="stats-group">
-        <div class="stat-item" title="公信力归零将被罢免">
-          <span>公信力</span>
-          <span id="cred-pips" class="pips"></span>
-        </div>
-        <div class="stat-item" title="每点行动点可用于质询嫌疑人或拆封客观物证；剩余行动点提前宣判可获速决赏金">
-          <span>行动点</span>
-          <span id="ap-pips" class="pips"></span>
-          <span id="ap-num" class="stat-value">3</span>
-        </div>
-        <div class="stat-item">
-          <span>赏金</span>
-          <span id="score-val" class="stat-value">0</span>
+    <!-- Top Minimalist Raw Stamp (No boxes, pure typography) -->
+    <header class="top-stamp interactive">
+      <div class="stamp-left">
+        <div id="stamp-act" class="stamp-act">ACT 01 / 05 — 暗室初审</div>
+        <div class="stamp-meters">
+          <span>蜡烛 <strong id="meter-candles">5 / 5</strong></span>
+          <span>血印 <strong id="meter-seals" class="meter-blood">I I I</strong></span>
+          <span id="meter-seed">SEED</span>
         </div>
       </div>
-
-      <div class="top-actions">
-        <button id="btn-seed" class="icon-btn" title="点击复制当前局种子">SEED</button>
-        <button id="btn-mute" class="icon-btn">音效: 开</button>
-        <button id="btn-restart" class="icon-btn">重开</button>
+      <div class="stamp-right">
+        <button id="btn-wide" class="raw-link">[ESC 退回全景]</button>
+        <button id="btn-mute" class="raw-link">[音效:开]</button>
+        <button id="btn-restart" class="raw-link">[重开]</button>
       </div>
     </header>
 
-    <!-- Main Left/Right Floating Panels -->
-    <main class="mid-grid">
-      <!-- Left: Case Dossier, Evidence Envelopes, 4-Suspect Quick List -->
-      <aside class="side-panel hud-interactive">
-        <section class="card">
-          <div class="card-header">
-            <span class="card-title">案情卷宗</span>
-            <span id="candidate-hint" class="card-title" style="color: var(--text-dim);">4 席在审</span>
-          </div>
-          <p id="crime-desc" class="crime-desc"></p>
-          <p class="rule-note">
-            铁律：每案仅 <strong>1 名真凶</strong>。真凶所有证词<strong>必为假</strong>，其余 3 名无辜者证词<strong>必为真</strong>；客观物证<strong>永为真</strong>。
-          </p>
-        </section>
+    <div id="wide-hint" class="wide-hint">点击任意低多边形面具人推近审讯 — 或按数字键 1-4</div>
 
-        <section class="card">
-          <div class="card-header">
-            <span class="card-title">客观物证（拆封 -1 AP）</span>
-          </div>
-          <div id="evidence-list" class="evidence-list"></div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <span class="card-title">全席证词速览（点击或按 1-4）</span>
-          </div>
-          <div id="suspect-mini-list" class="suspect-mini-list"></div>
-        </section>
-      </aside>
-
-      <!-- Right: Focused Suspect Interrogation & Verdict Control -->
-      <aside class="side-panel hud-interactive">
-        <section class="card">
-          <div class="suspect-hero">
-            <div>
-              <div id="sel-name" class="suspect-name">1号 · 维克多</div>
-              <div id="sel-role" class="suspect-role">钟表匠</div>
-            </div>
-            <span id="sel-roman" class="act-pill">SEAT I</span>
-          </div>
-
-          <div class="tag-row">
-            <button id="btn-mark-cleared" class="tag-btn">标记：排除</button>
-            <button id="btn-mark-suspect" class="tag-btn">标记：怀疑</button>
-          </div>
-
-          <div class="facts-grid">
-            <div class="fact-box">
-              <div class="fact-label">核实真实行踪</div>
-              <div id="sel-loc" class="fact-val unknown">未核实</div>
-            </div>
-            <div class="fact-box">
-              <div class="fact-label">核实随身携带</div>
-              <div id="sel-item" class="fact-val unknown">未核实</div>
-            </div>
-          </div>
-
-          <div class="statement-box">
-            <div class="statement-label">
-              <span>初始证词</span>
-              <span id="sel-truth-badge"></span>
-            </div>
-            <div id="sel-init-stmt" class="statement-text"></div>
-          </div>
-
-          <div id="cross-box" class="statement-box" style="display: none; border-left-color: var(--teal);">
-            <div class="statement-label">
-              <span>交叉质询证词</span>
-            </div>
-            <div id="sel-cross-stmt" class="statement-text"></div>
-          </div>
-
-          <button id="btn-cross" class="btn-action btn-cross">
-            <span>交叉质询（追问 + 核实档案）</span>
-            <span id="cross-cost" class="speed-hint">-1 AP</span>
-          </button>
-
-          <button id="btn-verdict" class="btn-action btn-verdict">
-            <span id="verdict-label">敲锤宣判：指认 1 号为真凶</span>
-            <span id="speed-bonus-hint" class="speed-hint"></span>
-          </button>
-        </section>
-      </aside>
-    </main>
-
-    <!-- Bottom Strip: Active Roguelike Relics & Keybinds -->
-    <footer class="bottom-bar hud-interactive">
-      <div id="relics-strip" class="relics-strip">
-        <span class="relic-empty">尚无法庭圣物（胜诉后 3 选 1 构筑）</span>
+    <!-- Bottom Stark Indie Dialogue & Command Console -->
+    <footer class="bottom-dock interactive">
+      <div class="seat-strip">
+        <div id="seat-tabs" class="seat-tabs"></div>
+        <div id="relic-line" class="relic-line">桌面道具：无</div>
       </div>
-      <div class="shortcut-hint">点击 3D 人偶或 1-4 切席 ｜ Q 质询 ｜ M 静音</div>
+
+      <section class="dialogue-box">
+        <div>
+          <div class="dialogue-speaker">
+            <span id="speaker-name" class="speaker-name">审判长席位</span>
+            <span id="speaker-meta" class="speaker-meta">全景审视中</span>
+          </div>
+          <div id="dialogue-text" class="dialogue-text"></div>
+          <div id="notes-strip" class="notes-strip"></div>
+        </div>
+
+        <div class="ecg-panel">
+          <div class="ecg-head">
+            <span>PULSE</span>
+            <span id="bpm-val" class="bpm-val">-- BPM</span>
+          </div>
+          <canvas id="ecg-canvas" width="148" height="44"></canvas>
+          <div class="crack-meter">
+            <span>面具裂痕</span>
+            <span id="crack-val">0 / 4</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="action-bar">
+        <button id="btn-stare" class="act-btn" title="消耗1根蜡烛：逼视对方，探测心率与邻座异动">
+          <span>直视</span>
+          <span class="key-tag">Q · -1烛</span>
+        </button>
+        <button id="btn-press" class="act-btn" title="消耗1根蜡烛：拍桌施压，令真凶面具剧裂或逼出方向证言">
+          <span>施压</span>
+          <span class="key-tag">W · -1烛</span>
+        </button>
+        <button id="btn-confront" class="act-btn" title="高风险终结：击穿真凶伪装；若对质无辜者则反噬扣2烛">
+          <span>对质</span>
+          <span class="key-tag">E · 破防</span>
+        </button>
+        <button id="btn-verdict" class="act-btn verdict-btn" title="也可直接点击桌面右侧 3D 法槌">
+          <span>落槌宣判</span>
+          <span class="key-tag">SPACE</span>
+        </button>
+      </div>
     </footer>
   </div>
 
-  <!-- Toast -->
-  <div id="toast"></div>
-
-  <!-- Title Modal -->
-  <div id="modal-title" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-kicker">THREE.JS 3D DEDUCTION ROGUELIKE</div>
-      <h2 class="modal-title">黑曜石法庭 · THE VERDICT</h2>
-      <p class="modal-sub">
-        每一场庭审均由确定性逻辑引擎即时生成：四席之中必有一名真凶。无辜者句句属实，真凶句句为谎。<br />
-        你可以消耗行动点<strong>交叉质询</strong>、<strong>拆封客观物证</strong>严密推理，也可以在信息未全时<strong>提前敲锤豪赌</strong>，赢取速决赏金与法庭圣物，连破五幕终审。
+  <!-- Title Overlay -->
+  <div id="ov-title" class="overlay">
+    <div class="slab">
+      <div class="slab-kicker">LOW-POLY PSYCHOLOGICAL INTERROGATION</div>
+      <h1 class="slab-title">逼问 · CORNERED</h1>
+      <p class="slab-body">
+        这不是一场做题式的搜证游戏。<br />
+        暗室里有四张瓷面具，只有一人有罪——<strong>而他正在怕你。</strong><br /><br />
+        点选任意席位推近镜头，在桌上蜡烛燃尽前，用<strong>【直视】</strong>测听心率与邻座异动，用<strong>【施压】</strong>敲出面具裂痕与方向线索，用<strong>【对质】</strong>当场撕破伪装。<br />
+        当你听见那颗狂跳的心脏时——敲下桌上的法槌。
       </p>
-      <div class="seed-input-row">
-        <input id="seed-input" class="seed-input" type="text" placeholder="留空随机生成，或输入种子如 VC-7K2M9P" />
-      </div>
-      <div class="modal-footer">
-        <button id="btn-start-run" class="btn-primary">升堂开庭</button>
+      <div class="slab-actions">
+        <button id="btn-start" class="btn-slab">点亮蜡烛，升堂</button>
       </div>
     </div>
   </div>
 
-  <!-- Verdict Breakdown Modal -->
-  <div id="modal-verdict" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div id="verdict-kicker" class="modal-kicker">VERDICT DELIVERED</div>
-      <h2 id="verdict-title" class="modal-title">宣判成立</h2>
-      <p id="verdict-sub" class="modal-sub"></p>
-      <div id="proof-list" class="proof-list"></div>
-      <div class="modal-footer">
-        <button id="btn-verdict-next" class="btn-primary">继续</button>
+  <!-- Verdict Result Overlay -->
+  <div id="ov-verdict" class="overlay hidden">
+    <div class="slab">
+      <div id="vd-kicker" class="slab-kicker">VERDICT</div>
+      <h2 id="vd-title" class="slab-title">面具粉碎</h2>
+      <p id="vd-body" class="slab-body"></p>
+      <div class="slab-actions">
+        <button id="btn-vd-next" class="btn-slab">继续</button>
       </div>
     </div>
   </div>
 
-  <!-- Roguelike Relic Draft Modal -->
-  <div id="modal-relic" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width: 640px;">
-      <div class="modal-kicker">COURTROOM RELIC DRAFT</div>
-      <h2 class="modal-title">选取一件法庭圣物</h2>
-      <p class="modal-sub">圣物将在本局后续所有庭审中持续生效，改变你的推理效率与容错空间。</p>
-      <div id="relic-draft-grid" class="relic-draft-grid"></div>
-      <div class="modal-footer">
-        <button id="btn-skip-relic" class="btn-ghost">跳过（+30 赏金）</button>
-      </div>
+  <!-- Relic Altar Overlay (3 pick 1) -->
+  <div id="ov-relic" class="overlay hidden">
+    <div class="slab" style="max-width: 640px;">
+      <div class="slab-kicker">INTERROGATION TABLE · 3 PICK 1</div>
+      <h2 class="slab-title">取走一件审讯器具</h2>
+      <p class="slab-body">接下来的嫌疑人会更擅长伪装心率。挑选一件器具放在你的桌上。</p>
+      <div id="relic-grid" class="relic-grid"></div>
     </div>
   </div>
 
-  <!-- Run End Modal -->
-  <div id="modal-end" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div id="end-kicker" class="modal-kicker">SESSION CLOSED</div>
-      <h2 id="end-title" class="modal-title">巡回终审闭幕</h2>
-      <p id="end-sub" class="modal-sub"></p>
-      <div id="end-stats" class="proof-list"></div>
-      <div class="modal-footer">
-        <button id="btn-endless" class="btn-ghost" style="display: none;">进入无尽庭审</button>
-        <button id="btn-new-run" class="btn-primary">开启新局</button>
+  <!-- Run End Overlay -->
+  <div id="ov-end" class="overlay hidden">
+    <div class="slab">
+      <div id="end-kicker" class="slab-kicker">END OF SESSION</div>
+      <h2 id="end-title" class="slab-title">暗室熄灯</h2>
+      <p id="end-body" class="slab-body"></p>
+      <div class="slab-actions">
+        <button id="btn-endless" class="btn-slab-ghost" style="display: none;">继续无尽逼问</button>
+        <button id="btn-new-run" class="btn-slab">重开一局</button>
       </div>
     </div>
   </div>

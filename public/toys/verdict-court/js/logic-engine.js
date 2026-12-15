@@ -1,5 +1,6 @@
-// Deterministic Procedural Logic Deduction Engine & Roguelike Relic System
-// Every generated case is mathematically verified to have a unique culprit.
+// Psychological Closing-In Interrogation Engine (Low-Poly Indie Edition)
+// Core Loop: Probe with STARE / PRESS / CONFRONT to close in on the culprit via BPM,
+// directional leaks, and porcelain mask cracks before your candles burn out.
 
 export function createRng(seedStr) {
   let h = 2166136261 >>> 0;
@@ -19,8 +20,8 @@ export function createRng(seedStr) {
 
 export function generateSeedCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let out = 'VC-';
-  for (let i = 0; i < 6; i++) {
+  let out = 'CR-';
+  for (let i = 0; i < 5; i++) {
     out += chars[Math.floor(Math.random() * chars.length)];
   }
   return out;
@@ -39,556 +40,310 @@ function shuffle(rng, arr) {
   return copy;
 }
 
-export const CASE_THEMES = [
-  {
-    title: '雾港钟楼密室失窃案',
-    crime: '午夜钟声响起前，总督府的「海图密匣」于反锁的顶层失踪。',
-    locations: ['钟楼顶层', '档案馆', '雾港长廊', '地下酒窖'],
-    items: ['黄铜钥匙', '焦黑信笺', '银质怀表', '蓝墨印章'],
-  },
-  {
-    title: '红丝绒歌剧院毒酒案',
-    crime: '首席赞助人在包厢饮下雪莉酒后倒地，幕间休场时无人离开剧场。',
-    locations: ['二楼包厢', '化妆后台', '乐池暗道', '前厅廊柱'],
-    items: ['空水晶瓶', '带血手套', '剧场通行证', '银制酒壶'],
-  },
-  {
-    title: '黑曜石契约焚毁案',
-    crime: '商会金库内的三份地契在停电十分钟内化为灰烬，火源就在屋内。',
-    locations: ['金库外厅', '账房隔间', '煤气配电室', '露台楼梯'],
-    items: ['打火火石', '油渍手帕', '备用门卡', '加密账本'],
-  },
-  {
-    title: '午夜快车孤证失踪案',
-    crime: '跨越海峡的头等车厢内，装有匿名证词的火漆卷宗被人调包。',
-    locations: ['头等餐车', '行李车厢', '观景尾厢', '乘务员室'],
-    items: ['火漆印模', '剪票铜钳', '俄文电报', '折断钢笔'],
-  },
-  {
-    title: '旧灯塔守夜人遇袭案',
-    crime: '暴风雨夜灯塔光束熄灭十二分钟，值班台留下半枚泥泞鞋印。',
-    locations: ['灯塔透镜室', '无线电间', '海岸栈桥', '燃料储藏室'],
-    items: ['浸水手电', '信号旗索', '黄铜罗盘', '磨损扳手'],
-  },
-  {
-    title: '拍卖行赝品调包案',
-    crime: '落槌前五分钟，展柜中的「月光石胸针」被换成了玻璃仿制品。',
-    locations: ['拍卖主厅', '恒温藏品室', 'VIP 休息室', '监控暗室'],
-    items: ['钻石割刀', '绒布礼盒', '高倍目镜', '伪造估价单'],
-  },
+export const ACT_CONFIGS = [
+  { act: 1, title: '第一幕 · 暗室初审', candles: 5, calmLiar: false, nervousInnocent: false, note: '四人之中必有一名真凶。观察心率、裂痕与言语破绽，步步逼近。' },
+  { act: 2, title: '第二幕 · 冷静惯犯', candles: 5, calmLiar: true, nervousInnocent: false, note: '警告：本案真凶受过反审讯训练，单纯直视时心率伪装极深。' },
+  { act: 3, title: '第三幕 · 惊弓之鸟', candles: 5, calmLiar: false, nervousInnocent: true, note: '警告：无辜者中混入一名神经质症候群，被直视时会产生虚假高心率。' },
+  { act: 4, title: '第四幕 · 残烛逼供', candles: 4, calmLiar: true, nervousInnocent: false, note: '警告：仅剩 4 根审讯蜡烛，且真凶擅长压抑心率。' },
+  { act: 5, title: '终幕 · 黑曜石死寂', candles: 4, calmLiar: true, nervousInnocent: true, note: '终局审讯：惯犯伪装与神经质干扰并存，唯有施压与对质方能撕破面具。' },
 ];
 
-export const SUSPECT_ARCHETYPES = [
-  { role: '钟表匠', name: '维克多', hat: 'monocle', cloakColor: 0x2c3e50, accentColor: 0xc9a461 },
-  { role: '歌剧女伶', name: '克拉拉', hat: 'widebrim', cloakColor: 0x5c2434, accentColor: 0xd9a773 },
-  { role: '典当行主', name: '奥斯瓦尔德', hat: 'tophat', cloakColor: 0x26332c, accentColor: 0xb89650 },
-  { role: '守夜人', name: '格雷', hat: 'hood', cloakColor: 0x2b2d3b, accentColor: 0x8ea4b8 },
-  { role: '落魄贵族', name: '塞巴斯蒂安', hat: 'crown', cloakColor: 0x3f2a47, accentColor: 0xd4af37 },
-  { role: '外科医师', name: '海伦娜', hat: 'beret', cloakColor: 0x1f3a40, accentColor: 0x9ec5c0 },
-  { role: '古籍修复师', name: '马修', hat: 'tophat', cloakColor: 0x453224, accentColor: 0xc99c62 },
-  { role: '船运代理', name: '伊琳娜', hat: 'widebrim', cloakColor: 0x202b3d, accentColor: 0xa6b9cc },
-];
-
-export const ACT_MODIFIERS = [
-  {
-    id: 'standard',
-    act: 1,
-    name: '常规听证',
-    desc: '标准庭审程序：1 名真凶必撒谎，3 名无辜者必说真话。',
-    apDelta: 0,
-    hideOneInitial: false,
-    scoreBonus: 0,
-  },
-  {
-    id: 'blackout',
-    act: 2,
-    name: '雾夜封锁',
-    desc: '开庭前卷宗受潮，1 份物证信封被额外加密，但胜诉赏金 +20。',
-    apDelta: 0,
-    hideOneInitial: false,
-    scoreBonus: 20,
-  },
-  {
-    id: 'tight_schedule',
-    act: 3,
-    name: '紧急开庭',
-    desc: '审讯时间紧缩，本案初始行动点 -1（最低 2 点），胜诉赏金 +35。',
-    apDelta: -1,
-    hideOneInitial: false,
-    scoreBonus: 35,
-  },
-  {
-    id: 'hostile_court',
-    act: 4,
-    name: '高压陪审团',
-    desc: '舆论紧绷，善用圣物与交叉质询找出逻辑破绽，胜诉赏金 +50。',
-    apDelta: 0,
-    hideOneInitial: false,
-    scoreBonus: 50,
-  },
-  {
-    id: 'grand_verdict',
-    act: 5,
-    name: '黑曜石终审',
-    desc: '最高法庭终局裁决，错判将令威信重创，胜诉即完成本轮巡回！',
-    apDelta: 0,
-    hideOneInitial: false,
-    scoreBonus: 80,
-  },
+export const SUSPECT_ROLES = [
+  { role: '钟表匠', name: '维克多', hat: 'monocle', cloakColor: 0x2a3542, accentColor: 0xc2a05a },
+  { role: '歌剧女伶', name: '克拉拉', hat: 'widebrim', cloakColor: 0x4d1f2b, accentColor: 0xd19f6a },
+  { role: '典当行主', name: '奥斯瓦尔德', hat: 'tophat', cloakColor: 0x222e27, accentColor: 0xb08e4a },
+  { role: '守夜人', name: '格雷', hat: 'hood', cloakColor: 0x242633, accentColor: 0x8296a8 },
+  { role: '落魄贵族', name: '塞巴斯蒂安', hat: 'crown', cloakColor: 0x35233d, accentColor: 0xc9a44b },
+  { role: '外科医师', name: '海伦娜', hat: 'beret', cloakColor: 0x1b3036, accentColor: 0x8fb3ae },
 ];
 
 export const RELIC_POOL = [
   {
-    id: 'quill',
-    name: '速记羽笔',
-    tag: '行动',
-    desc: '每场庭审的初始审讯行动点（AP）+1。',
+    id: 'stethoscope',
+    name: '黄铜听诊器',
+    desc: '【直视】穿透惯犯伪装，直接捕获真凶的真实高危心率。',
   },
   {
-    id: 'developer',
-    name: '暗室显影液',
-    tag: '物证',
-    desc: '每场庭审开局时，自动免费拆封第 1 份客观物证。',
+    id: 'long_candle',
+    name: '长明蜡烛',
+    desc: '每幕开局额外多点亮 1 根审讯蜡烛（+1 回合）。',
   },
   {
-    id: 'pendulum',
-    name: '黄铜测谎摆',
-    tag: '洞察',
-    desc: '每案开局自动标出 1 名嫌疑人的初始证词真伪（真/伪印记）。',
+    id: 'convex_lens',
+    name: '聚光凸镜',
+    desc: '【施压】对真凶造成的面具裂痕额外 +1，更快击穿心理防线。',
   },
   {
-    id: 'magnifier',
-    name: '微表情目镜',
-    tag: '质询',
-    desc: '交叉质询嫌疑人时，同时暴露其真实【行踪】与【携带物】。',
+    id: 'sedative',
+    name: '镇静安瓿',
+    desc: '抚平神经质无辜者的虚假高心率，且【施压】不再令无辜者失语。',
   },
   {
-    id: 'iron_code',
-    name: '铁面法典',
-    tag: '速决',
-    desc: '若在剩余行动点 ≥ 2 时提前宣判且抓获真凶，恢复 1 点公信力。',
+    id: 'heavy_gavel',
+    name: '铁箍法槌',
+    desc: '【对质】误判无辜者时，仅消耗 1 根蜡烛而非 2 根。',
   },
   {
-    id: 'pocket_watch',
-    name: '先知怀表',
-    tag: '容错',
-    desc: '本局首次误判真凶时不扣除公信力，改为当庭排除该嫌疑人并继续审理。',
-  },
-  {
-    id: 'jury_letter',
-    name: '陪审团密信',
-    tag: '排除',
-    desc: '每场庭审开始时，自动秘密排除 1 名无辜嫌疑人。',
-  },
-  {
-    id: 'bounty_seal',
-    name: '双倍悬赏印',
-    tag: '赏金',
-    desc: '每剩余 1 点行动点提前宣判答对时，速决赏金翻倍（+50/点）。',
+    id: 'wax_seal',
+    name: '血蜡重铸',
+    desc: '立刻修复 1 枚碎裂的血印（若满印则令本局蜡烛上限 +1）。',
   },
 ];
 
-// Build a structured logical statement spoken by `speaker` that matches truthiness `shouldBeTrue`
-// under the true world (culprit, realLocations, realItems).
-function makeCandidateStatements(rng, speaker, culprit, locations, items, realLocations, realItems) {
-  const shouldBeTrue = speaker !== culprit;
-  const others = [0, 1, 2, 3].filter((i) => i !== speaker);
-  const candidates = [];
+const CULPRIT_STARE_LINES = [
+  '……把灯移开。你这样盯着看，能看出什么？',
+  '我什么都没做。只是这里太闷了，让我喘不过气。',
+  '你走得太近了……我听见法槌的声音了。',
+  '别再看我的眼睛。去看别人吧，真的不是我。',
+];
 
-  // 1. Accuse innocent: "X号是清白的" -> P(h) = (k !== h)
-  for (const k of others) {
-    const isTrueInWorld = k !== culprit;
-    if (isTrueInWorld === shouldBeTrue) {
-      candidates.push({
-        kind: 'rel',
-        speaker,
-        text: `${k + 1}号是清白的，我可以作证。`,
-        evalRel: (h) => k !== h,
-        isFactClaim: false,
-      });
-    }
-  }
+const CULPRIT_PRESS_LINES = [
+  '不是我！我都说了不是我！去审{target}号，案发时他最不对劲！',
+  '你拍桌子也没用！一定是{target}号栽赃给我！',
+  '住口！……{target}号刚才一直在冷笑，你为什么不逼问他？',
+];
 
-  // 2. Accuse guilty: "真凶就是X号" -> P(h) = (k === h)
-  for (const k of others) {
-    const isTrueInWorld = k === culprit;
-    if (isTrueInWorld === shouldBeTrue) {
-      candidates.push({
-        kind: 'rel',
-        speaker,
-        text: `不必多问了，真凶就是${k + 1}号。`,
-        evalRel: (h) => k === h,
-        isFactClaim: false,
-      });
-    }
-  }
+const CULPRIT_BROKEN_LINES = [
+  '……够了！别再照了！……是我干的……面具下面全是血……',
+  '哈……哈哈哈……你终于还是逼到这一步了……敲锤吧！',
+];
 
-  // 3. Pair contains culprit: "真凶在 A号 和 B号 之中" -> P(h) = (h === a || h === b)
-  for (let a = 0; a < 4; a++) {
-    for (let b = a + 1; b < 4; b++) {
-      if (a === speaker || b === speaker) continue;
-      const isTrueInWorld = culprit === a || culprit === b;
-      if (isTrueInWorld === shouldBeTrue) {
-        candidates.push({
-          kind: 'rel',
-          speaker,
-          text: `我敢肯定，真凶就在${a + 1}号和${b + 1}号之间。`,
-          evalRel: (h) => h === a || h === b,
-          isFactClaim: false,
-        });
-      }
-    }
-  }
+const INNOCENT_ADJ_LINES = [
+  '我坐在这里动都没动……不过刚才灯晃过来时，我身旁那个人呼吸突然停了。',
+  '别盯着我。你听不到吗？就坐在我隔壁的那位，刚才指甲刮到木头了。',
+  '我发誓我清白……真凶离我很近，就在我旁边，我能感觉到他的寒意。',
+];
 
-  // 4. Pair both innocent: "A号 和 B号 都是无辜的" -> P(h) = (h !== a && h !== b)
-  for (let a = 0; a < 4; a++) {
-    for (let b = a + 1; b < 4; b++) {
-      if (a === speaker || b === speaker) continue;
-      const isTrueInWorld = culprit !== a && culprit !== b;
-      if (isTrueInWorld === shouldBeTrue) {
-        candidates.push({
-          kind: 'rel',
-          speaker,
-          text: `${a + 1}号和${b + 1}号当时都在视线内，他们都是清白的。`,
-          evalRel: (h) => h !== a && h !== b,
-          isFactClaim: false,
-        });
-      }
-    }
-  }
+const INNOCENT_FAR_LINES = [
+  '灯照在我脸上很烫，但我的心跳很稳。你要找的人不在这边。',
+  '我离案发时最远，也没听见身旁有异响。去另一头看看吧。',
+  '你可以随便查我。真正发抖的人，离我隔着好几个席位。',
+];
 
-  // 5. Adjacent seat claim
-  const adjTrue = Math.abs(culprit - speaker) === 1;
-  if (adjTrue === shouldBeTrue) {
-    candidates.push({
-      kind: 'rel',
-      speaker,
-      text: `真凶此刻就坐在与我相邻的席位上。`,
-      evalRel: (h) => Math.abs(h - speaker) === 1,
-      isFactClaim: false,
-    });
-  }
-  const notAdjTrue = Math.abs(culprit - speaker) !== 1;
-  if (notAdjTrue === shouldBeTrue) {
-    candidates.push({
-      kind: 'rel',
-      speaker,
-      text: `真凶并不坐在我身旁相邻的席位。`,
-      evalRel: (h) => Math.abs(h - speaker) !== 1,
-      isFactClaim: false,
-    });
-  }
+const INNOCENT_NERVOUS_LINES = [
+  '对不起、对不起！我天生怕黑怕光……但真的不是我干的！',
+  '我的手在抖是因为太冷了！别把我的害怕当成认罪！',
+];
 
-  // 6. Seat parity claim
-  for (const wantEven of [true, false]) {
-    const isTrueInWorld = ((culprit + 1) % 2 === 0) === wantEven;
-    if (isTrueInWorld === shouldBeTrue) {
-      candidates.push({
-        kind: 'rel',
-        speaker,
-        text: `直觉告诉我，真凶坐在${wantEven ? '偶数' : '奇数'}号席位（${wantEven ? '2号或4号' : '1号或3号'}）。`,
-        evalRel: (h) => ((h + 1) % 2 === 0) === wantEven,
-        isFactClaim: false,
-      });
-    }
-  }
+const INNOCENT_PRESS_DIR_LEFT = [
+  '我发誓不是我！刚才熄灯前，我眼角瞥见真凶在我的【左侧】！',
+  '别再拍桌子了！人真的在我【左边】那几个席位里！',
+];
 
-  // 7. Self location claim (Fact claim — verifiable once speaker's location is revealed!)
-  const claimedLoc = shouldBeTrue
-    ? realLocations[speaker]
-    : pick(rng, locations.filter((l) => l !== realLocations[speaker]));
-  candidates.push({
-    kind: 'fact_loc',
-    speaker,
-    claimedValue: claimedLoc,
-    text: `案发时我一直待在【${claimedLoc}】，绝未离开半步。`,
-    isFactClaim: true,
-  });
+const INNOCENT_PRESS_DIR_RIGHT = [
+  '我发誓不是我！刚才熄灯前，我眼角瞥见真凶在我的【右侧】！',
+  '别再拍桌子了！真凶一定在我【右边】那几个席位里！',
+];
 
-  // 8. Self item claim (Fact claim — verifiable once speaker's item is revealed!)
-  const claimedItem = shouldBeTrue
-    ? realItems[speaker]
-    : pick(rng, items.filter((it) => it !== realItems[speaker]));
-  candidates.push({
-    kind: 'fact_item',
-    speaker,
-    claimedValue: claimedItem,
-    text: `我今晚随身只带着【${claimedItem}】，你可以搜查。`,
-    isFactClaim: true,
-  });
+const INNOCENT_CONFRONT_WRONG = [
+  '你疯了！没有任何裂痕你也要逼死无辜者吗？！',
+  '荒谬！你连真凶的伪装都没敲碎，就敢这样污蔑我！',
+];
 
-  return shuffle(rng, candidates);
+export function generateCase(rng, actNumber, extraCandles = 0) {
+  const cfg = ACT_CONFIGS[Math.min(actNumber - 1, ACT_CONFIGS.length - 1)];
+  const roles = shuffle(rng, SUSPECT_ROLES).slice(0, 4);
+  const culprit = Math.floor(rng() * 4);
+
+  const innocents = [0, 1, 2, 3].filter((i) => i !== culprit);
+  const nervousIdx = cfg.nervousInnocent ? pick(rng, innocents) : -1;
+
+  const suspects = roles.map((r, idx) => ({
+    index: idx,
+    seatLabel: `${idx + 1}号`,
+    roman: ['I', 'II', 'III', 'IV'][idx],
+    role: r.role,
+    name: r.name,
+    hat: r.hat,
+    cloakColor: r.cloakColor,
+    accentColor: r.accentColor,
+    isCulprit: idx === culprit,
+    isCalmLiar: idx === culprit && cfg.calmLiar,
+    isNervous: idx === nervousIdx,
+    cracks: 0, // 0..4 (only Culprit develops guilty mask cracks!)
+    lastBpm: 70 + Math.floor(rng() * 8),
+    pressCount: 0,
+    fainted: false,
+    shattered: false,
+    lastLine: '……',
+    notes: [], // short behavioral tags observed by player
+  }));
+
+  return {
+    actNumber,
+    title: cfg.title,
+    note: cfg.note,
+    maxCandles: cfg.candles + extraCandles,
+    candles: cfg.candles + extraCandles,
+    culprit,
+    suspects,
+  };
 }
 
-// Given a set of known testimonies, known forensic clues, and known revealed attributes,
-// compute which culprit hypotheses h in [0,1,2,3] are mathematically consistent.
-export function solveConsistentCulprits({
-  statements,
-  evidenceList,
-  revealedLocations, // Map or object: idx -> loc string
-  revealedItems,     // Map or object: idx -> item string
-  realLocations,
-  realItems,
-  knownCleared = [],
-}) {
-  const valid = [];
+export function resolveStare(rng, caseData, idx, relics) {
+  const s = caseData.suspects[idx];
+  const hasSteth = relics.has('stethoscope');
+  const hasSed = relics.has('sedative');
 
-  for (let h = 0; h < 4; h++) {
-    if (knownCleared.includes(h)) continue;
-    let ok = true;
-
-    // 1. Check all visible statements
-    for (const st of statements) {
-      const speakerIsInnocent = st.speaker !== h;
-
-      if (st.kind === 'rel') {
-        const propVal = st.evalRel(h);
-        if (propVal !== speakerIsInnocent) {
-          ok = false;
-          break;
-        }
-      } else if (st.kind === 'fact_loc') {
-        if (revealedLocations[st.speaker] !== undefined) {
-          const propVal = revealedLocations[st.speaker] === st.claimedValue;
-          if (propVal !== speakerIsInnocent) {
-            ok = false;
-            break;
-          }
-        }
-      } else if (st.kind === 'fact_item') {
-        if (revealedItems[st.speaker] !== undefined) {
-          const propVal = revealedItems[st.speaker] === st.claimedValue;
-          if (propVal !== speakerIsInnocent) {
-            ok = false;
-            break;
-          }
-        } else {
-          // Since items are unique across the 4 suspects, if ANOTHER suspect is revealed to hold claimedValue,
-          // then st.speaker CANNOT hold claimedValue -> propVal is definitely FALSE!
-          const otherHolder = Object.entries(revealedItems).find(
-            ([idx, val]) => Number(idx) !== st.speaker && val === st.claimedValue
-          );
-          if (otherHolder) {
-            const propVal = false;
-            if (propVal !== speakerIsInnocent) {
-              ok = false;
-              break;
-            }
-          }
-        }
-      }
-    }
-
-    if (!ok) continue;
-
-    // 2. Check all revealed forensic evidence (100% objective truth)
-    for (const ev of evidenceList) {
-      if (ev.type === 'culprit_item') {
-        // Culprit MUST hold ev.value. If h's item is revealed and !== ev.value -> invalid.
-        if (revealedItems[h] !== undefined && revealedItems[h] !== ev.value) {
-          ok = false;
-          break;
-        }
-        // If someone else k !== h is revealed to hold ev.value -> h cannot hold it!
-        const holder = Object.entries(revealedItems).find(([, val]) => val === ev.value);
-        if (holder && Number(holder[0]) !== h) {
-          ok = false;
-          break;
-        }
-      } else if (ev.type === 'culprit_loc') {
-        if (revealedLocations[h] !== undefined && revealedLocations[h] !== ev.value) {
-          ok = false;
-          break;
-        }
-      } else if (ev.type === 'innocent_alibi') {
-        if (h === ev.target) {
-          ok = false;
-          break;
-        }
-      }
-    }
-
-    if (ok) valid.push(h);
-  }
-
-  return valid;
-}
-
-export function generateCase(rng, actNumber) {
-  const modifier = ACT_MODIFIERS[Math.min(actNumber - 1, ACT_MODIFIERS.length - 1)];
-  const theme = pick(rng, CASE_THEMES);
-
-  // Retry loop guarantees 100% mathematically unique, non-trivial puzzle
-  for (let attempt = 0; attempt < 120; attempt++) {
-    const archetypes = shuffle(rng, SUSPECT_ARCHETYPES).slice(0, 4);
-    const culprit = Math.floor(rng() * 4);
-    const realItems = shuffle(rng, theme.items);
-    // Assign locations: 3 distinct + 1 shared or 4 distinct so location clues are meaningful
-    const realLocations = shuffle(rng, theme.locations);
-
-    const initialStatements = [];
-    const crossStatements = [];
-
-    for (let i = 0; i < 4; i++) {
-      const cands = makeCandidateStatements(
-        rng,
-        i,
-        culprit,
-        theme.locations,
-        theme.items,
-        realLocations,
-        realItems
-      );
-      const relCands = cands.filter((c) => !c.isFactClaim);
-      const factCands = cands.filter((c) => c.isFactClaim);
-
-      // Mix initial statements: roughly 2 relational + 2 factual (varies by attempt)
-      const useFactInitial = (i % 2 === 1) ? factCands.length > 0 : rng() < 0.35;
-      const initStmt = useFactInitial && factCands.length > 0
-        ? factCands[0]
-        : (relCands[0] || cands[0]);
-
-      // Cross-exam statement should be different from initial
-      const crossPool = cands.filter((c) => c.text !== initStmt.text);
-      const crossStmt = crossPool.find((c) => c.isFactClaim !== initStmt.isFactClaim) || crossPool[0];
-
-      initialStatements.push(initStmt);
-      crossStatements.push(crossStmt);
-    }
-
-    // Build 3 Objective Forensic Clues (100% True)
-    const innocents = shuffle(rng, [0, 1, 2, 3].filter((i) => i !== culprit));
-    const evPool = [
-      {
-        id: 'ev_culprit_item',
-        label: '物证封袋 A · 痕检报告',
-        type: 'culprit_item',
-        value: realItems[culprit],
-        text: `痕检科确认：案发现场遗留了【${realItems[culprit]}】的微痕，真凶必然携带此物。`,
-      },
-      {
-        id: 'ev_culprit_loc',
-        label: '物证封袋 B · 动线勘查',
-        type: 'culprit_loc',
-        value: realLocations[culprit],
-        text: `现场勘查确认：案发瞬间，真凶一定身处【${realLocations[culprit]}】。`,
-      },
-      {
-        id: 'ev_alibi',
-        label: '物证封袋 C · 不在场证明',
-        type: 'innocent_alibi',
-        target: innocents[0],
-        text: `铁证核验：多名独立目击者证实，${innocents[0] + 1}号在案发瞬间拥有绝对不在场证明（必清白）。`,
-      },
-      {
-        id: 'ev_loc_check',
-        label: '物证封袋 D · 门禁记录',
-        type: 'reveal_loc',
-        target: culprit,
-        value: realLocations[culprit],
-        text: `门禁与值班登记证实：${culprit + 1}号在案发时段实际位于【${realLocations[culprit]}】。`,
-      },
-      {
-        id: 'ev_item_check',
-        label: '物证封袋 E · 搜身清单',
-        type: 'reveal_item',
-        target: culprit,
-        value: realItems[culprit],
-        text: `入庭搜身登记证实：${culprit + 1}号随身携带着【${realItems[culprit]}】。`,
-      },
-    ];
-
-    // Pick 3 distinct evidence envelopes that complement the statements
-    const chosenEvidence = shuffle(rng, evPool).slice(0, 3).map((ev, idx) => ({
-      ...ev,
-      envelopeLabel: ['卷宗封袋 I', '卷宗封袋 II', '卷宗封袋 III'][idx],
-      revealed: false,
-    }));
-
-    // Verify Non-Triviality on Turn 0 (only initial statements, no revealed facts)
-    const initValid = solveConsistentCulprits({
-      statements: initialStatements,
-      evidenceList: [],
-      revealedLocations: {},
-      revealedItems: {},
-      realLocations,
-      realItems,
-    });
-
-    // Must still include the true culprit and have at least 2 candidates initially (unless rare)
-    if (!initValid.includes(culprit) || initValid.length < 2) {
-      continue;
-    }
-
-    // Verify Full Solvability (if player unlocks all cross-exams + all evidence)
-    const allLocs = { 0: realLocations[0], 1: realLocations[1], 2: realLocations[2], 3: realLocations[3] };
-    const allItems = { 0: realItems[0], 1: realItems[1], 2: realItems[2], 3: realItems[3] };
-    const fullValid = solveConsistentCulprits({
-      statements: [...initialStatements, ...crossStatements],
-      evidenceList: chosenEvidence,
-      revealedLocations: allLocs,
-      revealedItems: allItems,
-      realLocations,
-      realItems,
-    });
-
-    if (fullValid.length !== 1 || fullValid[0] !== culprit) {
-      continue;
-    }
-
-    // Build suspects array
-    const suspects = archetypes.map((arch, idx) => ({
-      index: idx,
-      seatLabel: `${idx + 1}号`,
-      roman: ['I', 'II', 'III', 'IV'][idx],
-      role: arch.role,
-      name: arch.name,
-      hat: arch.hat,
-      cloakColor: arch.cloakColor,
-      accentColor: arch.accentColor,
-      realLocation: realLocations[idx],
-      realItem: realItems[idx],
-      initialStatement: initialStatements[idx],
-      crossStatement: crossStatements[idx],
-      crossExamined: false,
-      locationRevealed: false,
-      itemRevealed: false,
-      truthBadge: null, // set by Pendulum relic: 'truth' | 'lie' | null
-      playerMark: 'none', // 'none' | 'cleared' | 'suspect'
-      forcedCleared: false, // set by Jury Letter or Pocket Watch
-    }));
-
+  if (s.fainted) {
     return {
-      actNumber,
-      modifier,
-      title: theme.title,
-      crime: theme.crime,
-      culprit,
-      suspects,
-      evidence: chosenEvidence,
-      initialCandidateCount: initValid.length,
+      candlesCost: 1,
+      bpm: 62,
+      line: '（对方已经吓得低头失语，问不出任何反应。）',
+      twitch: 0.1,
+      cracksAdded: 0,
+      tag: '失语',
     };
   }
 
-  // Fallback (mathematically unreachable under 120 retries, but safe)
-  throw new Error('Failed to generate unique deduction case');
+  if (s.isCulprit) {
+    const muffled = s.isCalmLiar && !hasSteth;
+    const bpm = muffled
+      ? 96 + Math.floor(rng() * 14) // 96..109 disguised
+      : 126 + Math.floor(rng() * 20); // 126..145 high panic
+    const cracksAdded = s.cracks < 4 ? 1 : 0;
+    s.cracks = Math.min(4, s.cracks + cracksAdded);
+    s.lastBpm = bpm;
+    const line = s.cracks >= 4 ? pick(rng, CULPRIT_BROKEN_LINES) : pick(rng, CULPRIT_STARE_LINES);
+    s.lastLine = line;
+    const tag = muffled ? `心率 ${bpm}（偏紧）` : `心率 ${bpm} · 面具微裂`;
+    if (!s.notes.includes(tag)) s.notes.push(tag);
+    return { candlesCost: 1, bpm, line, twitch: muffled ? 0.35 : 0.75, cracksAdded, tag };
+  }
+
+  // Innocent
+  const dist = Math.abs(idx - caseData.culprit);
+  if (s.isNervous && !hasSed) {
+    const bpm = 104 + Math.floor(rng() * 14);
+    s.lastBpm = bpm;
+    const line = pick(rng, INNOCENT_NERVOUS_LINES);
+    s.lastLine = line;
+    const tag = `心率 ${bpm}（慌乱）`;
+    if (!s.notes.includes(tag)) s.notes.push(tag);
+    return { candlesCost: 1, bpm, line, twitch: 0.5, cracksAdded: 0, tag };
+  }
+
+  if (dist === 1) {
+    const bpm = 86 + Math.floor(rng() * 12);
+    s.lastBpm = bpm;
+    const line = pick(rng, INNOCENT_ADJ_LINES);
+    s.lastLine = line;
+    const tag = `心率 ${bpm} · 感知隔壁异动`;
+    if (!s.notes.includes(tag)) s.notes.push(tag);
+    return { candlesCost: 1, bpm, line, twitch: 0.25, cracksAdded: 0, tag };
+  }
+
+  const bpm = 65 + Math.floor(rng() * 11);
+  s.lastBpm = bpm;
+  const line = pick(rng, INNOCENT_FAR_LINES);
+  s.lastLine = line;
+  const tag = `心率 ${bpm} · 平稳`;
+  if (!s.notes.includes(tag)) s.notes.push(tag);
+  return { candlesCost: 1, bpm, line, twitch: 0.08, cracksAdded: 0, tag };
 }
 
-export function buildProofSummary(caseData) {
-  const c = caseData.suspects[caseData.culprit];
-  const lines = [];
-  lines.push(`真凶身份：${c.seatLabel} · ${c.role}「${c.name}」（真实行踪：${c.realLocation} ｜ 携带物：${c.realItem}）。`);
-  lines.push(`核心谎言：${c.seatLabel}的初始证词「${c.initialStatement.text}」为假；追问证词「${c.crossStatement.text}」亦为假。`);
+export function resolvePress(rng, caseData, idx, relics) {
+  const s = caseData.suspects[idx];
+  const hasLens = relics.has('convex_lens');
+  const hasSed = relics.has('sedative');
 
-  // Highlight one innocent's corroboration
-  const helper = caseData.suspects.find((s) => s.index !== caseData.culprit && s.initialStatement.kind === 'rel');
-  if (helper) {
-    lines.push(`旁证印证：无辜者 ${helper.seatLabel}（${helper.role}）的证词「${helper.initialStatement.text}」为真，直接收束了嫌疑范围。`);
+  if (s.fainted) {
+    return {
+      candlesCost: 1,
+      bpm: 60,
+      line: '（对方缩在阴影里不再开口。）',
+      twitch: 0.05,
+      cracksAdded: 0,
+      tag: '失语',
+    };
   }
 
-  const keyEv = caseData.evidence.find((e) => e.type === 'culprit_item' || e.type === 'culprit_loc');
-  if (keyEv) {
-    lines.push(`客观物证：${keyEv.text}`);
+  s.pressCount += 1;
+
+  if (s.isCulprit) {
+    const add = hasLens ? 3 : 2;
+    const prev = s.cracks;
+    s.cracks = Math.min(4, s.cracks + add);
+    const cracksAdded = s.cracks - prev;
+    const bpm = 142 + Math.floor(rng() * 24);
+    s.lastBpm = bpm;
+
+    const scapegoat = pick(rng, [0, 1, 2, 3].filter((i) => i !== idx));
+    const line = s.cracks >= 4
+      ? pick(rng, CULPRIT_BROKEN_LINES)
+      : pick(rng, CULPRIT_PRESS_LINES).replace('{target}', String(scapegoat + 1));
+    s.lastLine = line;
+    const tag = `剧震 ${bpm} BPM · 裂痕 +${cracksAdded}`;
+    s.notes.push(tag);
+    return { candlesCost: 1, bpm, line, twitch: 1.0, cracksAdded, tag };
   }
-  return lines;
+
+  // Innocent pressed
+  if (s.pressCount >= 2 && !hasSed) {
+    s.fainted = true;
+    s.lastBpm = 62;
+    const line = '（过度施压令无辜者当场崩溃失语，面具依然完好无损。）';
+    s.lastLine = line;
+    s.notes.push('崩溃失语');
+    return { candlesCost: 1, bpm: 62, line, twitch: 0.4, cracksAdded: 0, tag: '崩溃失语' };
+  }
+
+  const bpm = 94 + Math.floor(rng() * 14);
+  s.lastBpm = bpm;
+  const culpritIsLeft = caseData.culprit < idx;
+  const line = culpritIsLeft ? pick(rng, INNOCENT_PRESS_DIR_LEFT) : pick(rng, INNOCENT_PRESS_DIR_RIGHT);
+  s.lastLine = line;
+  const tag = culpritIsLeft ? '证言：真凶在左侧' : '证言：真凶在右侧';
+  if (!s.notes.includes(tag)) s.notes.push(tag);
+  return { candlesCost: 1, bpm, line, twitch: 0.45, cracksAdded: 0, tag };
+}
+
+export function resolveConfront(rng, caseData, idx, relics) {
+  const s = caseData.suspects[idx];
+  const hasHeavyGavel = relics.has('heavy_gavel');
+
+  if (s.isCulprit) {
+    const prev = s.cracks;
+    s.cracks = 4;
+    const bpm = 172 + Math.floor(rng() * 16);
+    s.lastBpm = bpm;
+    const line = pick(rng, CULPRIT_BROKEN_LINES);
+    s.lastLine = line;
+    s.notes.push('伪装彻底击穿');
+    return {
+      candlesCost: 1,
+      bpm,
+      line,
+      twitch: 1.35,
+      cracksAdded: 4 - prev,
+      broken: true,
+      backfired: false,
+      tag: '伪装击穿！',
+    };
+  }
+
+  // Backfired on an Innocent!
+  const cost = hasHeavyGavel ? 1 : 2;
+  const bpm = 108 + Math.floor(rng() * 12);
+  s.lastBpm = bpm;
+  const line = pick(rng, INNOCENT_CONFRONT_WRONG);
+  s.lastLine = line;
+  s.notes.push('对质落空');
+
+  // Real culprit regains a little composure
+  const realCulprit = caseData.suspects[caseData.culprit];
+  if (realCulprit.cracks > 0) {
+    realCulprit.cracks -= 1;
+  }
+
+  return {
+    candlesCost: cost,
+    bpm,
+    line,
+    twitch: 0.6,
+    cracksAdded: 0,
+    broken: false,
+    backfired: true,
+    tag: `对质落空 (-${cost} 烛)`,
+  };
 }
