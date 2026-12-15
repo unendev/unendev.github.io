@@ -81,7 +81,7 @@ export const SHOWCASE_BOOKS: ShowcaseBook[] = [
     author: '幻想乡之恋',
     cover: '/images/showcase/book-gensokyo.jpg',
     url: '/showcase/gensokyo/',
-    chaptersCount: 47,
+    chaptersCount: 429,
     tags: ['东方Project', '同人', '日常'],
     intro: '那是隐于幻想的世界，孤独的，遗忘的，忧伤的，淡漠的，欢乐的……各式各样的少女生活于此。',
   },

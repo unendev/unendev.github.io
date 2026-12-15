@@ -78,7 +78,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
   <script>
     (() => {
-      const STORAGE_KEY = 'showcase_novel_gensokyo_v2_idx';
+      const STORAGE_KEY = 'showcase_novel_gensokyo_v3_idx';
       const hudEl = document.getElementById('reader-hud');
       const articleEl = document.getElementById('reader-article');
       const selectEl = document.getElementById('chapter-select') as HTMLSelectElement | null;
@@ -91,15 +91,20 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       const prevBottom = document.getElementById('prev-bottom') as HTMLButtonElement | null;
       const nextBottom = document.getElementById('next-bottom') as HTMLButtonElement | null;
 
-      interface Chapter {
+      interface ChapterMeta {
         index: number;
         title: string;
+      }
+
+      interface ChapterData extends ChapterMeta {
         paragraphs: string[];
       }
 
-      let chapters: Chapter[] = [];
+      let indexList: ChapterMeta[] = [];
+      const cache = new Map<number, ChapterData>();
       let currentIdx = 0;
       let hudOpen = false;
+      let loadToken = 0;
 
       function setHud(open: boolean) {
         hudOpen = open;
@@ -110,35 +115,62 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         hudEl.setAttribute('aria-hidden', String(!open));
       }
 
-      function renderChapter(idx: number, scrollTop = true) {
-        if (!chapters.length) return;
-        currentIdx = Math.max(0, Math.min(idx, chapters.length - 1));
+      async function fetchChapter(chapterNumber: number): Promise<ChapterData> {
+        const cached = cache.get(chapterNumber);
+        if (cached) return cached;
+        const res = await fetch(`/data/novel-gensokyo/c-${chapterNumber}.json`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data: ChapterData = await res.json();
+        cache.set(chapterNumber, data);
+        return data;
+      }
+
+      async function renderChapter(idx: number, scrollTop = true) {
+        if (!indexList.length) return;
+        currentIdx = Math.max(0, Math.min(idx, indexList.length - 1));
         localStorage.setItem(STORAGE_KEY, String(currentIdx));
 
-        const ch = chapters[currentIdx];
+        const meta = indexList[currentIdx];
         if (selectEl) selectEl.value = String(currentIdx);
-        if (metaEl) metaEl.textContent = `第 ${currentIdx + 1} / ${chapters.length} 章`;
-        if (titleEl) titleEl.textContent = ch.title;
-        if (progressEl) progressEl.textContent = `${currentIdx + 1} / ${chapters.length}`;
-
-        if (bodyEl) {
-          bodyEl.innerHTML = '';
-          const frag = document.createDocumentFragment();
-          for (const text of ch.paragraphs) {
-            const p = document.createElement('p');
-            p.className = 'indent-[2em]';
-            p.textContent = text;
-            frag.appendChild(p);
-          }
-          bodyEl.appendChild(frag);
-        }
+        if (metaEl) metaEl.textContent = `第 ${currentIdx + 1} / ${indexList.length} 章`;
+        if (titleEl) titleEl.textContent = meta.title;
+        if (progressEl) progressEl.textContent = `${currentIdx + 1} / ${indexList.length}`;
 
         const isFirst = currentIdx === 0;
-        const isLast = currentIdx === chapters.length - 1;
+        const isLast = currentIdx === indexList.length - 1;
         if (prevTop) prevTop.disabled = isFirst;
         if (prevBottom) prevBottom.disabled = isFirst;
         if (nextTop) nextTop.disabled = isLast;
         if (nextBottom) nextBottom.disabled = isLast;
+
+        const token = ++loadToken;
+        if (bodyEl && !cache.has(meta.index)) {
+          bodyEl.innerHTML = '<p class="text-slate-400">正在载入章节内容...</p>';
+        }
+
+        try {
+          const ch = await fetchChapter(meta.index);
+          if (token !== loadToken) return;
+          if (bodyEl) {
+            bodyEl.innerHTML = '';
+            const frag = document.createDocumentFragment();
+            for (const text of ch.paragraphs) {
+              const p = document.createElement('p');
+              p.className = 'indent-[2em]';
+              p.textContent = text;
+              frag.appendChild(p);
+            }
+            bodyEl.appendChild(frag);
+          }
+          // Preload next chapter quietly
+          if (currentIdx + 1 < indexList.length) {
+            fetchChapter(indexList[currentIdx + 1].index).catch(() => {});
+          }
+        } catch {
+          if (token === loadToken && bodyEl) {
+            bodyEl.innerHTML = '<p class="text-rose-400">章节加载失败，请刷新重试。</p>';
+          }
+        }
 
         if (scrollTop) {
           setHud(false);
@@ -153,17 +185,17 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         setHud(!hudOpen);
       });
 
-      fetch('/data/novel-gensokyo.json')
+      fetch('/data/novel-gensokyo/index.json')
         .then((r) => r.json())
         .then((data) => {
-          chapters = Array.isArray(data?.chapters) ? data.chapters : [];
-          if (!chapters.length) {
+          indexList = Array.isArray(data?.chapters) ? data.chapters : [];
+          if (!indexList.length) {
             if (bodyEl) bodyEl.innerHTML = '<p class="text-slate-400">暂无章节数据。</p>';
             return;
           }
           if (selectEl) {
             selectEl.innerHTML = '';
-            chapters.forEach((ch, idx) => {
+            indexList.forEach((ch, idx) => {
               const opt = document.createElement('option');
               opt.value = String(idx);
               opt.textContent = `${idx + 1}. ${ch.title}`;
@@ -174,7 +206,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           renderChapter(Number.isFinite(saved) ? saved : 0, false);
         })
         .catch(() => {
-          if (bodyEl) bodyEl.innerHTML = '<p class="text-rose-400">章节加载失败，请刷新重试。</p>';
+          if (bodyEl) bodyEl.innerHTML = '<p class="text-rose-400">目录加载失败，请刷新重试。</p>';
         });
 
       selectEl?.addEventListener('change', () => renderChapter(Number(selectEl.value)));
@@ -187,7 +219,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         if (e.key === 'Escape' && hudOpen) setHud(false);
         if (e.target instanceof HTMLSelectElement) return;
         if (e.key === 'ArrowLeft' && currentIdx > 0) renderChapter(currentIdx - 1);
-        if (e.key === 'ArrowRight' && currentIdx < chapters.length - 1) renderChapter(currentIdx + 1);
+        if (e.key === 'ArrowRight' && currentIdx < indexList.length - 1) renderChapter(currentIdx + 1);
       });
     })();
   </script>
