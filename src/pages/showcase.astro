@@ -1,73 +1,101 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { NETEASE_PLAYLIST, SHOWCASE_TRACKS, SHOWCASE_CHARACTERS, SHOWCASE_BOOKS } from '../data/showcase';
+import { NETEASE_PROFILE, RECENT_TRACKS, FEATURED_TRACKS, SHOWCASE_CHARACTERS, SHOWCASE_BOOKS } from '../data/showcase';
 ---
 
-<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听的歌、喜欢的角色与在读小说。">
+<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听、精选歌曲、佳人与藏书。">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
     <header class="mb-10 pb-6 border-b border-[#23304a]/70">
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">橱窗</h1>
           <p class="text-sm text-slate-400 mt-2">
-            不写成长篇议论，只把最近喜欢听的歌、觉得有魅力的角色和在读的小说放在这里。
+            不写成长篇议论，只把最近在听的歌、精选单曲、觉得有魅力的角色和在读的小说放在这里。
           </p>
         </div>
         <span class="text-xs font-mono text-slate-500">
-          {SHOWCASE_TRACKS.length} 首曲目 · {SHOWCASE_CHARACTERS.length} 位角色 · {SHOWCASE_BOOKS.length} 本书
+          {RECENT_TRACKS.length} 首最近在听 · {FEATURED_TRACKS.length} 首精选 · {SHOWCASE_CHARACTERS.length} 位佳人 · {SHOWCASE_BOOKS.length} 本藏书
         </span>
       </div>
     </header>
 
-    <!-- Music Section -->
-    <section aria-labelledby="music-heading" class="mb-14">
+    <!-- Recent Listening Section -->
+    <section aria-labelledby="recent-heading" class="mb-14">
       <div class="flex items-center justify-between gap-4 mb-6">
         <div class="flex items-baseline gap-3">
-          <h2 id="music-heading" class="text-xl font-serif font-semibold text-slate-100">最近在听</h2>
-          <span class="text-xs text-slate-500">网易云歌单「{NETEASE_PLAYLIST.name}」及常听曲目</span>
+          <h2 id="recent-heading" class="text-xl font-serif font-semibold text-slate-100">最近在听</h2>
+          <span class="text-xs text-slate-500">网易云近期听歌排行</span>
         </div>
         <a
-          href={NETEASE_PLAYLIST.url}
+          href={NETEASE_PROFILE.url}
           target="_blank"
           rel="noopener noreferrer"
           class="text-xs text-sky-300 hover:text-sky-200 hover:underline shrink-0"
         >
-          前往网易云歌单 →
+          网易云主页 →
         </a>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {SHOWCASE_TRACKS.map((track) => (
+        {RECENT_TRACKS.map((track) => (
           <a
             href={`https://music.163.com/#/song?id=${track.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            class="group flex flex-col justify-between rounded-xl border border-[#23304a] bg-[#111827]/60 p-4 hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
+            class="group flex items-start gap-3.5 rounded-xl border border-[#23304a] bg-[#111827]/60 p-4 hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
           >
-            <div class="flex items-start gap-3.5">
-              <img
-                src={track.cover}
-                alt={`${track.title} 专辑封面`}
-                loading="lazy"
-                decoding="async"
-                class="w-16 h-16 rounded-lg object-cover shrink-0 border border-[#23304a] group-hover:scale-[1.03] transition-transform duration-300"
-              />
-              <div class="min-w-0 flex-1">
-                <div class="flex items-start justify-between gap-2">
-                  <h3 class="text-sm font-semibold text-slate-100 group-hover:text-sky-300 line-clamp-1 transition-colors">
-                    {track.title}
-                  </h3>
-                  {track.tag && (
-                    <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800/90 text-slate-400 border border-[#23304a]">
-                      {track.tag}
-                    </span>
-                  )}
-                </div>
-                <p class="text-xs text-slate-400 line-clamp-1 mt-1">{track.artist}</p>
-                <div class="flex items-center justify-between gap-2 mt-0.5">
-                  <p class="text-[11px] text-slate-500 line-clamp-1">{track.album}</p>
-                  <span class="text-[11px] font-mono text-slate-500 shrink-0">{track.duration}</span>
-                </div>
+            <img
+              src={track.cover}
+              alt={`${track.title} 专辑封面`}
+              loading="lazy"
+              decoding="async"
+              class="w-16 h-16 rounded-lg object-cover shrink-0 border border-[#23304a] group-hover:scale-[1.03] transition-transform duration-300"
+            />
+            <div class="min-w-0 flex-1">
+              <h3 class="text-sm font-semibold text-slate-100 group-hover:text-sky-300 line-clamp-1 transition-colors">
+                {track.title}
+              </h3>
+              <p class="text-xs text-slate-400 line-clamp-1 mt-1">{track.artist}</p>
+              <div class="flex items-center justify-between gap-2 mt-1">
+                <p class="text-[11px] text-slate-500 line-clamp-1">{track.album}</p>
+                <span class="text-[11px] font-mono text-slate-500 shrink-0">{track.duration}</span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Featured Songs Section -->
+    <section aria-labelledby="songs-heading" class="mb-14">
+      <div class="flex items-baseline gap-3 mb-6">
+        <h2 id="songs-heading" class="text-xl font-serif font-semibold text-slate-100">歌曲</h2>
+        <span class="text-xs text-slate-500">常驻心头好</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {FEATURED_TRACKS.map((track) => (
+          <a
+            href={`https://music.163.com/#/song?id=${track.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex items-center gap-4 rounded-xl border border-[#23304a] bg-[#111827]/60 p-4 hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
+          >
+            <img
+              src={track.cover}
+              alt={`${track.title} 专辑封面`}
+              loading="lazy"
+              decoding="async"
+              class="w-16 h-16 rounded-lg object-cover shrink-0 border border-[#23304a] group-hover:scale-[1.03] transition-transform duration-300"
+            />
+            <div class="min-w-0 flex-1">
+              <h3 class="text-base font-serif font-semibold text-slate-100 group-hover:text-sky-300 line-clamp-1 transition-colors">
+                {track.title}
+              </h3>
+              <p class="text-xs text-slate-400 line-clamp-1 mt-1">{track.artist}</p>
+              <div class="flex items-center justify-between gap-2 mt-1">
+                <p class="text-[11px] text-slate-500 line-clamp-1">{track.album}</p>
+                <span class="text-[11px] font-mono text-slate-500 shrink-0">{track.duration}</span>
               </div>
             </div>
           </a>

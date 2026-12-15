@@ -6,7 +6,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DATA_FILE = path.join(ROOT, 'src', 'data', 'showcase-music.json');
 const COVER_DIR = path.join(ROOT, 'public', 'images', 'showcase');
-const PLAYLIST_ID = process.env.NETEASE_PLAYLIST_ID || '18727120284';
+const UID = process.env.NETEASE_UID || '646467996';
+const COOKIE = process.env.NETEASE_COOKIE || '';
 
 function formatDuration(ms = 0) {
   const totalSec = Math.max(0, Math.round(ms / 1000));
@@ -37,19 +38,17 @@ async function downloadCoverIfMissing(id, picUrl) {
 }
 
 async function main() {
-  let existing = [];
-  try {
-    existing = JSON.parse(await fs.readFile(DATA_FILE, 'utf8'));
-  } catch {
-    existing = [];
+  if (!COOKIE) {
+    console.log('[sync-music] NETEASE_COOKIE not set, keeping existing showcase-music.json');
+    return;
   }
-  const existingMap = new Map(existing.map((t) => [String(t.id), t]));
 
   try {
-    const res = await fetch(`https://music.163.com/api/v6/playlist/detail?id=${PLAYLIST_ID}`, {
+    const res = await fetch(`https://music.163.com/api/v1/user/record?uid=${UID}&type=1`, {
       headers: {
         Referer: 'https://music.163.com/',
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        Cookie: COOKIE,
       },
       signal: AbortSignal.timeout(8000),
     });
@@ -58,42 +57,30 @@ async function main() {
       return;
     }
     const data = await res.json();
-    const tracks = data?.playlist?.tracks;
-    if (data?.code !== 200 || !Array.isArray(tracks) || tracks.length === 0) {
+    const list = data?.weekData || data?.allData;
+    if (data?.code !== 200 || !Array.isArray(list) || list.length === 0) {
       console.warn(`[sync-music] Unexpected payload (code=${data?.code}), keeping existing showcase-music.json`);
       return;
     }
 
     await fs.mkdir(COVER_DIR, { recursive: true });
-    const playlistName = data.playlist.name || '逝去';
     const synced = [];
-    const seen = new Set();
-
-    for (const t of tracks.slice(0, 12)) {
+    for (const item of list.slice(0, 6)) {
+      const t = item.song || item;
       const id = String(t.id);
-      seen.add(id);
-      const prev = existingMap.get(id);
       const cover = await downloadCoverIfMissing(id, t.al?.picUrl || '');
       synced.push({
         id,
         title: t.name,
         artist: (t.ar || []).map((a) => a.name).filter(Boolean).join(' / ') || 'Unknown',
         album: t.al?.name || '',
-        cover: cover || prev?.cover || '',
+        cover: cover || '',
         duration: formatDuration(t.dt || 0),
-        tag: prev?.tag || playlistName,
       });
     }
 
-    // Preserve curated fallback tracks not in the playlist
-    for (const prev of existing) {
-      if (!seen.has(String(prev.id))) {
-        synced.push(prev);
-      }
-    }
-
     await fs.writeFile(DATA_FILE, JSON.stringify(synced, null, 2) + '\n', 'utf8');
-    console.log(`[sync-music] Synced ${tracks.length} playlist tracks (total ${synced.length} in showcase-music.json)`);
+    console.log(`[sync-music] Synced ${synced.length} recent tracks for uid=${UID}`);
   } catch (err) {
     console.warn(`[sync-music] Skipped due to network/API error: ${err?.message || err}`);
   }

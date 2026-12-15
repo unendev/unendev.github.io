@@ -1,4 +1,4 @@
-import tracksData from './showcase-music.json';
+import recentTracksData from './showcase-music.json';
 
 export interface ShowcaseTrack {
   id: string;
@@ -33,14 +33,32 @@ export interface ShowcaseBook {
   intro: string;
 }
 
-export const NETEASE_PLAYLIST = {
-  id: '18727120284',
-  name: '逝去',
-  url: 'https://music.163.com/#/playlist?id=18727120284',
-  profileUrl: 'https://music.163.com/#/user/home?id=646467996',
+export const NETEASE_PROFILE = {
+  uid: '646467996',
+  name: '业火封杀之箱',
+  url: 'https://music.163.com/#/user/home?id=646467996',
 };
 
-export const SHOWCASE_TRACKS: ShowcaseTrack[] = tracksData;
+export const RECENT_TRACKS: ShowcaseTrack[] = recentTracksData;
+
+export const FEATURED_TRACKS: ShowcaseTrack[] = [
+  {
+    id: '687111',
+    title: 'Spring Comes Along',
+    artist: 'mican*',
+    album: 'Double Counterpoint',
+    cover: '/images/showcase/music-687111.jpg',
+    duration: '05:55',
+  },
+  {
+    id: '29922939',
+    title: '花映「タマシイノハナ」',
+    artist: 'めらみぽっぷ',
+    album: '奉 (配信ver)',
+    cover: '/images/showcase/music-29922939.jpg',
+    duration: '06:59',
+  },
+];
 
 export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
   {

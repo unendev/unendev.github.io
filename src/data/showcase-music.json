@@ -1,21 +1,27 @@
 [
   {
-    "id": "29922939",
-    "title": "花映「タマシイノハナ」",
-    "artist": "めらみぽっぷ",
-    "album": "奉 (配信ver)",
-    "cover": "/images/showcase/music-29922939.jpg",
-    "duration": "07:00",
-    "tag": "逝去"
+    "id": "27948638",
+    "title": "You're Not Alone (Original Mix)",
+    "artist": "CMA",
+    "album": "You're Not Alone",
+    "cover": "/images/showcase/music-27948638.jpg",
+    "duration": "04:41"
   },
   {
-    "id": "687468",
-    "title": "For Your Pieces",
-    "artist": "三澤秋",
-    "album": "For Your Pieces",
-    "cover": "/images/showcase/music-687468.jpg",
-    "duration": "05:27",
-    "tag": "常听"
+    "id": "450222917",
+    "title": "YouMe",
+    "artist": "enzo underworld",
+    "album": "Athenarium",
+    "cover": "/images/showcase/music-450222917.jpg",
+    "duration": "03:41"
+  },
+  {
+    "id": "2668686107",
+    "title": "Orpheus",
+    "artist": "吴昊泽MUSICALBLAST",
+    "album": "Orpheus",
+    "cover": "/images/showcase/music-2668686107.jpg",
+    "duration": "03:39"
   },
   {
     "id": "2140326841",
@@ -23,17 +29,15 @@
     "artist": "Mili",
     "album": "Ender Magnolia: Bloom in the Mist OST",
     "cover": "/images/showcase/music-2140326841.jpg",
-    "duration": "02:36",
-    "tag": "OST"
+    "duration": "02:37"
   },
   {
-    "id": "27948638",
-    "title": "You're Not Alone (Original Mix)",
-    "artist": "CMA",
-    "album": "You're Not Alone",
-    "cover": "/images/showcase/music-27948638.jpg",
-    "duration": "04:40",
-    "tag": "Chillstep"
+    "id": "687468",
+    "title": "For Your Pieces",
+    "artist": "三澤秋",
+    "album": "For Your Pieces",
+    "cover": "/images/showcase/music-687468.jpg",
+    "duration": "05:27"
   },
   {
     "id": "687111",
@@ -41,7 +45,6 @@
     "artist": "mican*",
     "album": "Double Counterpoint",
     "cover": "/images/showcase/music-687111.jpg",
-    "duration": "05:54",
-    "tag": "常听"
+    "duration": "05:55"
   }
 ]

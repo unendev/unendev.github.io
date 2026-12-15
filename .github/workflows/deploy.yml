@@ -47,6 +47,8 @@ jobs:
         working-directory: ${{ env.BUILD_PATH }}
 
       - name: Sync NetEase showcase playlist
+        env:
+          NETEASE_COOKIE: ${{ secrets.NETEASE_COOKIE }}
         run: node scripts/sync-music.mjs
         working-directory: ${{ env.BUILD_PATH }}
 
