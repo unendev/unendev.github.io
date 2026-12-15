@@ -1,7 +1,7 @@
 ---
 import { PILLARS } from '../consts';
 const path = Astro.url.pathname;
-const links = [{href:'/notes/',label:'短札'}, {href:'/observations/',label:'外部观察'}, {href:'/showcase/',label:'橱窗'}, {href:'/about/',label:'关于'}];
+const links = [{href:'/notes/',label:'短札'}, {href:'/observations/',label:'外部观察'}, {href:'/showcase/',label:'橱窗'}, {href:'/toys/',label:'玩具厂'}, {href:'/about/',label:'关于'}];
 const archiveLinks = [{href:'/series/',label:'系列'}, {href:'/topics/',label:'议题'}, {href:'/tags/',label:'索引'}];
 const active = (href: string) => path.startsWith(href.replace(/\/$/, ''));
 const archiveActive = archiveLinks.some(l => active(l.href)) || path.startsWith('/pillar/');
@@ -13,7 +13,7 @@ const archiveActive = archiveLinks.some(l => active(l.href)) || path.startsWith(
       <span class="hidden xl:inline text-xs text-slate-400">让思考展开，也让片刻留下</span>
     </div>
     <nav aria-label="主导航" class="hidden lg:flex items-center gap-1">
-      {links.slice(0, 3).map(link => <a href={link.href} aria-current={active(link.href) ? 'page' : undefined} class:list={['px-3 py-2 rounded-md text-sm transition-colors',active(link.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>{link.label}</a>)}
+      {links.slice(0, 4).map(link => <a href={link.href} aria-current={active(link.href) ? 'page' : undefined} class:list={['px-3 py-2 rounded-md text-sm transition-colors',active(link.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>{link.label}</a>)}
       <details class="relative">
         <summary class:list={['cursor-pointer list-none px-3 py-2 rounded-md text-sm transition-colors', archiveActive ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>归档 ▾</summary>
         <nav aria-label="归档与主题分类" class="absolute right-0 top-full mt-2 w-60 p-2 rounded-xl bg-[#111827] border border-[#23304a] shadow-xl">
