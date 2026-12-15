@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { getCollection } from 'astro:content';
+
+const essays = (await getCollection('blog'))
+  .filter(p => p.data.format === 'essay')
+  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+
+const byYear = essays.reduce((acc, post) => {
+  const year = post.data.pubDate.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }).slice(0, 4);
+  if (!acc[year]) acc[year] = [];
+  acc[year].push(post);
+  return acc;
+}, {} as Record<string, typeof essays>);
+
+const years = Object.keys(byYear).sort((a, b) => Number(b) - Number(a));
+---
+<BaseLayout title="全部正文" description="全部深度长文与系统工程、作品文化、现实世界记录归档。">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 md:py-16">
+    <div class="mb-10 pb-6 border-b border-[#23304a]/70 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <p class="text-sm text-sky-300 mb-3">长文归档</p>
+        <h1 class="text-3xl font-serif font-semibold text-slate-100 mb-3">全部正文</h1>
+        <p class="text-sm text-slate-400">共收录 {essays.length} 篇深度正文，按发布年份倒序排列。</p>
+      </div>
+      <div class="flex items-center gap-4 text-sm shrink-0">
+        <a href="/topics/" class="text-sky-300 hover:underline">按议题浏览 →</a>
+        <a href="/series/" class="text-sky-300 hover:underline">查看专题连载 →</a>
+      </div>
+    </div>
+
+    <div class="space-y-12">
+      {years.map(year => (
+        <section aria-labelledby={`year-${year}`}>
+          <div class="flex items-baseline justify-between mb-5">
+            <h2 id={`year-${year}`} class="text-lg font-mono font-semibold text-slate-200">{year}</h2>
+            <span class="text-xs text-slate-500">{byYear[year].length} 篇</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {byYear[year].map(post => <ArticleCard post={post} />)}
+          </div>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
