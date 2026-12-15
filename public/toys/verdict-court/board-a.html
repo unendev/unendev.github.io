@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>版本 A · 黑曜石机关棋盘</title>
+  <link rel="stylesheet" href="./css/proto-shared.css" />
+</head>
+<body>
+  <div id="viewport-3d"></div>
+  <div class="crt-overlay"></div>
+
+  <div id="hud">
+    <header class="top-bar interactive">
+      <div>
+        <div id="stamp-title" class="stamp-title">PROTOTYPE A // 黑曜石机关棋盘 · WAVE 1 / 3</div>
+        <div class="stamp-sub">
+          <span>天平血量 <strong id="hp-val" class="blood">I I I</strong></span>
+          <span>行动点 <strong id="ap-val" class="amber">2 / 2</strong></span>
+          <span>模式 <strong id="mode-val">移动 / 推撞</strong></span>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a class="active" href="./board-a.html">[A: 机关棋盘]</a>
+        <a href="./rail-b.html">[B: 断头滑轨]</a>
+        <a href="./statement-c.html">[C: 1v1审讯]</a>
+        <a href="./index.html">[总览]</a>
+        <button id="btn-mute">[音效:开]</button>
+        <button id="btn-reset">[重开]</button>
+      </nav>
+    </header>
+
+    <footer class="bottom-dock interactive">
+      <div class="console-box">
+        <div class="console-head">
+          <span id="log-speaker" class="console-speaker">黑曜石庄家</span>
+          <span id="log-meta" class="console-meta">红圈 = 敌方下回合打击意图</span>
+        </div>
+        <div id="log-text" class="console-text">点击高亮黑曜石格移动；点击相邻红棋直接推撞（撞出棋盘坠崖秒杀，撞石柱额外扣血）。</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-mode-act" class="indie-btn selected">
+          <span>常规移动 / 推撞</span>
+          <span class="k">1</span>
+        </button>
+        <button id="btn-swap" class="indie-btn" title="与棋盘上任意一枚敌棋互换位置（每波1次）">
+          <span>器具：换位符</span>
+          <span class="k" id="swap-cnt">1次</span>
+        </button>
+        <button id="btn-quake" class="indie-btn" title="震飞己方四周所有相邻敌棋（每波1次）">
+          <span>器具：震荡锤</span>
+          <span class="k" id="quake-cnt">1次</span>
+        </button>
+        <button id="btn-end-turn" class="indie-btn danger">
+          <span>结束回合</span>
+          <span class="k">SPACE</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="ov-end" class="overlay hidden">
+    <div class="slab">
+      <div id="end-kicker" class="slab-kicker">BOARD CLEARED</div>
+      <h2 id="end-title" class="slab-title">庄家天平崩塌</h2>
+      <p id="end-body" class="slab-body"></p>
+      <div class="slab-actions">
+        <button id="btn-again" class="btn-slab">再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/proto-a-board.js"></script>
+</body>
+</html>

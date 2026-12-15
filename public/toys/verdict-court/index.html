@@ -3,136 +3,232 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>逼问 · CORNERED</title>
-  <link rel="stylesheet" href="./css/style.css" />
+  <title>暗室桌面原型库 · THREE.JS PROTOTYPES</title>
+  <style>
+    :root {
+      --bg: #06070a;
+      --ink: #0c0e13;
+      --bone: #ded6c4;
+      --bone-dim: #8a8272;
+      --bone-faint: #3a3833;
+      --blood: #c93b3b;
+      --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+      --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--bone);
+      font-family: var(--font-serif);
+      -webkit-font-smoothing: antialiased;
+    }
+    .crt {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 30%, transparent 40%, rgba(0, 0, 0, 0.8) 100%),
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 1px, transparent 1px, transparent 3px);
+    }
+    .wrap {
+      position: relative;
+      z-index: 2;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 56px 24px 64px;
+    }
+    header {
+      border-bottom: 1px solid var(--bone-faint);
+      padding-bottom: 24px;
+      margin-bottom: 36px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--bone-dim);
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+    .sub {
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--bone-dim);
+      max-width: 640px;
+      line-height: 1.7;
+    }
+    .back-link {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--bone-dim);
+      text-decoration: none;
+      border-bottom: 1px solid var(--bone-faint);
+      padding-bottom: 2px;
+    }
+    .back-link:hover { color: var(--bone); border-color: var(--bone); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--ink);
+      border: 1px solid var(--bone-faint);
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .card:hover {
+      border-color: var(--bone);
+      transform: translateY(-3px);
+    }
+    .code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--blood);
+      margin-bottom: 8px;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    .ref {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--bone-dim);
+      margin-bottom: 14px;
+    }
+    .desc {
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #bdb5a4;
+    }
+    .bullets {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #1e2027;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--bone-dim);
+    }
+    .enter-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      background: var(--bone);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      border: 1px solid var(--bone);
+      transition: background 0.12s;
+    }
+    .enter-btn:hover { background: #ffffff; }
+    .enter-btn span:last-child { font-family: var(--font-mono); font-size: 12px; }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <div id="viewport-3d"></div>
-  <div class="crt-overlay"></div>
-
-  <div id="hud">
-    <!-- Top Minimalist Raw Stamp (No boxes, pure typography) -->
-    <header class="top-stamp interactive">
-      <div class="stamp-left">
-        <div id="stamp-act" class="stamp-act">ACT 01 / 05 — 暗室初审</div>
-        <div class="stamp-meters">
-          <span>蜡烛 <strong id="meter-candles">5 / 5</strong></span>
-          <span>血印 <strong id="meter-seals" class="meter-blood">I I I</strong></span>
-          <span id="meter-seed">SEED</span>
-        </div>
+  <div class="crt"></div>
+  <main class="wrap">
+    <header>
+      <div>
+        <div class="kicker">FIXED SEATED PERSPECTIVE · LOW-POLY 3D PROTOTYPE LAB</div>
+        <h1>暗室桌面三向原型</h1>
+        <p class="sub">
+          同一套固定坐桌低多边形暗黑美学，拆成三条完全不同的独立游戏玩法方向。三个版本均可在右上角一键互切，直接上手试玩对比体感。
+        </p>
       </div>
-      <div class="stamp-right">
-        <button id="btn-wide" class="raw-link">[ESC 退回全景]</button>
-        <button id="btn-mute" class="raw-link">[音效:开]</button>
-        <button id="btn-restart" class="raw-link">[重开]</button>
-      </div>
+      <a class="back-link" href="/toys/">← 返回玩具厂</a>
     </header>
 
-    <div id="wide-hint" class="wide-hint">点击任意低多边形面具人推近审讯 — 或按数字键 1-4</div>
-
-    <!-- Bottom Stark Indie Dialogue & Command Console -->
-    <footer class="bottom-dock interactive">
-      <div class="seat-strip">
-        <div id="seat-tabs" class="seat-tabs"></div>
-        <div id="relic-line" class="relic-line">桌面道具：无</div>
-      </div>
-
-      <section class="dialogue-box">
+    <section class="grid">
+      <article class="card">
         <div>
-          <div class="dialogue-speaker">
-            <span id="speaker-name" class="speaker-name">审判长席位</span>
-            <span id="speaker-meta" class="speaker-meta">全景审视中</span>
-          </div>
-          <div id="dialogue-text" class="dialogue-text"></div>
-          <div id="notes-strip" class="notes-strip"></div>
+          <div class="code">PROTOTYPE A // TACTICAL BOARD</div>
+          <h2 class="title">黑曜石机关棋盘</h2>
+          <div class="ref">参考：Inscryption × Into the Breach</div>
+          <p class="desc">
+            5×5 悬空黑曜石立体机关盘。对面坐着黑曜石庄家，每回合先亮出敌方落点意图；你移动己方棋子、利用推撞把敌棋撞下深渊或撞碎石柱，配合桌边实体天平与换位/崩裂器具破局。
+          </p>
+          <ul class="bullets">
+            <li>+ 塌陷裂纹格 / 处刑红格 / 碰撞石柱</li>
+            <li>+ 3D 推撞坠崖物理演出与意图预警</li>
+            <li>+ 最适合往肉鸽构筑扩展的立体棋盘</li>
+          </ul>
         </div>
+        <a class="enter-btn" href="./board-a.html">
+          <span>进入版本 A</span>
+          <span>PLAY →</span>
+        </a>
+      </article>
 
-        <div class="ecg-panel">
-          <div class="ecg-head">
-            <span>PULSE</span>
-            <span id="bpm-val" class="bpm-val">-- BPM</span>
-          </div>
-          <canvas id="ecg-canvas" width="148" height="44"></canvas>
-          <div class="crack-meter">
-            <span>面具裂痕</span>
-            <span id="crack-val">0 / 4</span>
-          </div>
+      <article class="card">
+        <div>
+          <div class="code">PROTOTYPE B // MECHANICAL RAIL</div>
+          <h2 class="title">断头滑轨</h2>
+          <div class="ref">参考：Buckshot Roulette × Liar's Bar</div>
+          <p class="desc">
+            桌面中央是一条 7 格黄铜机械滑轨，架着一把越逼越近的青铜重锤。双方围绕 4 个实体盖帽暗格轮流指认、自赌或动用铜镜/双倍砝码/铁钳/手铐，把重锤一格格推向对面面具。
+          </p>
+          <ul class="bullets">
+            <li>+ 7 格机械棘轮推进与面具炸裂终结</li>
+            <li>+ 30 秒上手的高压概率与心理诈唬</li>
+            <li>+ 4 件可点击实体桌面作弊器具</li>
+          </ul>
         </div>
-      </section>
+        <a class="enter-btn" href="./rail-b.html">
+          <span>进入版本 B</span>
+          <span>PLAY →</span>
+        </a>
+      </article>
 
-      <div class="action-bar">
-        <button id="btn-stare" class="act-btn" title="消耗1根蜡烛：逼视对方，探测心率与邻座异动">
-          <span>直视</span>
-          <span class="key-tag">Q · -1烛</span>
-        </button>
-        <button id="btn-press" class="act-btn" title="消耗1根蜡烛：拍桌施压，令真凶面具剧裂或逼出方向证言">
-          <span>施压</span>
-          <span class="key-tag">W · -1烛</span>
-        </button>
-        <button id="btn-confront" class="act-btn" title="高风险终结：击穿真凶伪装；若对质无辜者则反噬扣2烛">
-          <span>对质</span>
-          <span class="key-tag">E · 破防</span>
-        </button>
-        <button id="btn-verdict" class="act-btn verdict-btn" title="也可直接点击桌面右侧 3D 法槌">
-          <span>落槌宣判</span>
-          <span class="key-tag">SPACE</span>
-        </button>
-      </div>
-    </footer>
-  </div>
-
-  <!-- Title Overlay -->
-  <div id="ov-title" class="overlay">
-    <div class="slab">
-      <div class="slab-kicker">LOW-POLY PSYCHOLOGICAL INTERROGATION</div>
-      <h1 class="slab-title">逼问 · CORNERED</h1>
-      <p class="slab-body">
-        这不是一场做题式的搜证游戏。<br />
-        暗室里有四张瓷面具，只有一人有罪——<strong>而他正在怕你。</strong><br /><br />
-        点选任意席位推近镜头，在桌上蜡烛燃尽前，用<strong>【直视】</strong>测听心率与邻座异动，用<strong>【施压】</strong>敲出面具裂痕与方向线索，用<strong>【对质】</strong>当场撕破伪装。<br />
-        当你听见那颗狂跳的心脏时——敲下桌上的法槌。
-      </p>
-      <div class="slab-actions">
-        <button id="btn-start" class="btn-slab">点亮蜡烛，升堂</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Verdict Result Overlay -->
-  <div id="ov-verdict" class="overlay hidden">
-    <div class="slab">
-      <div id="vd-kicker" class="slab-kicker">VERDICT</div>
-      <h2 id="vd-title" class="slab-title">面具粉碎</h2>
-      <p id="vd-body" class="slab-body"></p>
-      <div class="slab-actions">
-        <button id="btn-vd-next" class="btn-slab">继续</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Relic Altar Overlay (3 pick 1) -->
-  <div id="ov-relic" class="overlay hidden">
-    <div class="slab" style="max-width: 640px;">
-      <div class="slab-kicker">INTERROGATION TABLE · 3 PICK 1</div>
-      <h2 class="slab-title">取走一件审讯器具</h2>
-      <p class="slab-body">接下来的嫌疑人会更擅长伪装心率。挑选一件器具放在你的桌上。</p>
-      <div id="relic-grid" class="relic-grid"></div>
-    </div>
-  </div>
-
-  <!-- Run End Overlay -->
-  <div id="ov-end" class="overlay hidden">
-    <div class="slab">
-      <div id="end-kicker" class="slab-kicker">END OF SESSION</div>
-      <h2 id="end-title" class="slab-title">暗室熄灯</h2>
-      <p id="end-body" class="slab-body"></p>
-      <div class="slab-actions">
-        <button id="btn-endless" class="btn-slab-ghost" style="display: none;">继续无尽逼问</button>
-        <button id="btn-new-run" class="btn-slab">重开一局</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="./js/main.js"></script>
+      <article class="card">
+        <div>
+          <div class="code">PROTOTYPE C // 1V1 INTERROGATION</div>
+          <h2 class="title">最后一次陈述</h2>
+          <div class="ref">参考：导演化 1 对 1 心理审讯切片</div>
+          <p class="desc">
+            删掉一切数值条与花哨射线，只留下冷雨窗前的一张木桌与一名私人秘书。戒备与信任完全藏在他的微动作（回避视线、手指敲桌、端起水杯、猛然抬头）与多机位镜头切换之中。
+          </p>
+          <ul class="bullets">
+            <li>+ 零仪表盘、纯肢体表演与镜头导演</li>
+            <li>+ 14+ 手工心理博弈节点与隐藏状态机</li>
+            <li>+ 3 种截然不同的审讯结局</li>
+          </ul>
+        </div>
+        <a class="enter-btn" href="./statement-c.html">
+          <span>进入版本 C</span>
+          <span>PLAY →</span>
+        </a>
+      </article>
+    </section>
+  </main>
 </body>
 </html>

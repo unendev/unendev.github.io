@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>版本 C · 最后一次陈述</title>
+  <link rel="stylesheet" href="./css/proto-shared.css" />
+</head>
+<body>
+  <div id="viewport-3d"></div>
+  <div class="crt-overlay"></div>
+
+  <div id="hud">
+    <header class="top-bar interactive">
+      <div>
+        <div class="stamp-title">PROTOTYPE C // 最后一次陈述 · 1v1 审讯切片</div>
+        <div class="stamp-sub">
+          <span id="stage-label">雨夜 · 第三审讯室</span>
+          <span>（无数值条：观察他的视线、手指与水杯）</span>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="./board-a.html">[A: 机关棋盘]</a>
+        <a href="./rail-b.html">[B: 断头滑轨]</a>
+        <a class="active" href="./statement-c.html">[C: 1v1审讯]</a>
+        <a href="./index.html">[总览]</a>
+        <button id="btn-mute">[音效:开]</button>
+        <button id="btn-reset">[重头审讯]</button>
+      </nav>
+    </header>
+
+    <footer class="bottom-dock interactive">
+      <div class="console-box">
+        <div class="console-head">
+          <span id="speaker-name" class="console-speaker">私人秘书 · 林恩</span>
+          <span id="stage-cue" class="console-meta">中景</span>
+        </div>
+        <div id="dialogue-text" class="console-text"></div>
+      </div>
+
+      <div id="choices-row" class="btn-row"></div>
+    </footer>
+  </div>
+
+  <div id="ov-end" class="overlay hidden">
+    <div class="slab">
+      <div id="end-kicker" class="slab-kicker">ENDING</div>
+      <h2 id="end-title" class="slab-title">审讯结束</h2>
+      <p id="end-body" class="slab-body"></p>
+      <div class="slab-actions">
+        <button id="btn-again" class="btn-slab">重新审讯（探索其他结局）</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/proto-c-statement.js"></script>
+</body>
+</html>
