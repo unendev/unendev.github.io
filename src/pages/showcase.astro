@@ -82,53 +82,241 @@ import { NETEASE_PLAYLIST, SHOWCASE_TRACKS, SHOWCASE_CHARACTERS } from '../data/
       <div class="flex items-baseline justify-between gap-4 mb-6">
         <div class="flex items-baseline gap-3">
           <h2 id="characters-heading" class="text-xl font-serif font-semibold text-slate-100">美少女</h2>
-          <span class="text-xs text-slate-500">点击卡片跳转 Telegram 频道观看对应视频</span>
+          <span class="text-xs text-slate-500">点击卡片查看连拍扇面或跳转对应频道</span>
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {SHOWCASE_CHARACTERS.map((char) => (
-          <a
-            href={char.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
-          >
-            <div class="relative overflow-hidden bg-[#090d16]">
-              <div class:list={[char.aspect === 'portrait' ? 'aspect-[3/4]' : 'aspect-video', 'w-full overflow-hidden']}>
-                <img
-                  src={char.image}
-                  alt={`${char.name}（${char.work}）`}
-                  loading="lazy"
-                  decoding="async"
-                  class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
-                />
-              </div>
-              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090d16]/85 to-transparent" />
-            </div>
-
-            <div class="p-5">
-              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                <h3 class="text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
-                  {char.name}
-                </h3>
-                <span class="text-xs text-sky-300/90">《{char.work}》</span>
-              </div>
-              <p class="text-sm text-slate-300 leading-relaxed mb-4">{char.note}</p>
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap gap-1.5">
-                  {char.tags.map((tag) => (
-                    <span class="px-2 py-0.5 rounded-md text-[11px] text-slate-400 bg-slate-800/70 border border-[#23304a]">
-                      {tag}
-                    </span>
-                  ))}
+        {SHOWCASE_CHARACTERS.map((char) => {
+          const hasGallery = Array.isArray(char.gallery) && char.gallery.length > 0;
+          const cardBody = (
+            <>
+              <div class="relative overflow-hidden bg-[#090d16]">
+                <div class:list={[char.aspect === 'portrait' ? 'aspect-[3/4]' : 'aspect-video', 'w-full overflow-hidden']}>
+                  <img
+                    src={char.image}
+                    alt={`${char.name}（${char.work}）`}
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
+                  />
                 </div>
-                <span class="text-xs text-sky-300 shrink-0">{char.channelLabel} →</span>
+                {hasGallery && (
+                  <span class="absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-mono bg-[#090d16]/80 text-slate-200 border border-[#23304a] backdrop-blur-sm">
+                    {char.gallery!.length} 张连拍
+                  </span>
+                )}
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090d16]/85 to-transparent" />
               </div>
-            </div>
-          </a>
-        ))}
+
+              <div class="p-5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                  <h3 class="text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
+                    {char.name}
+                  </h3>
+                  <span class="text-xs text-sky-300/90">《{char.work}》</span>
+                </div>
+                <p class="text-sm text-slate-300 leading-relaxed mb-4">{char.note}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap gap-1.5">
+                    {char.tags.map((tag) => (
+                      <span class="px-2 py-0.5 rounded-md text-[11px] text-slate-400 bg-slate-800/70 border border-[#23304a]">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  <span class="text-xs text-sky-300 shrink-0">
+                    {hasGallery ? '展开弧形连拍 →' : `${char.channelLabel || '查看来源'} →`}
+                  </span>
+                </div>
+              </div>
+            </>
+          );
+
+          return hasGallery ? (
+            <button
+              type="button"
+              data-showcase-gallery={JSON.stringify({ name: char.name, work: char.work, images: char.gallery })}
+              class="showcase-gallery-trigger group block w-full text-left rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors cursor-pointer"
+            >
+              {cardBody}
+            </button>
+          ) : (
+            <a
+              href={char.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
+            >
+              {cardBody}
+            </a>
+          );
+        })}
       </div>
     </section>
   </div>
+
+  <!-- Arc Fan Gallery Modal -->
+  <div
+    id="showcase-arc-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-[#060911]/90 backdrop-blur-md p-4 sm:p-8"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="arc-modal-title"
+  >
+    <div class="relative w-full max-w-5xl flex flex-col items-center">
+      <!-- Header -->
+      <div class="w-full flex items-center justify-between mb-4 px-2">
+        <div class="flex items-baseline gap-3">
+          <h3 id="arc-modal-title" class="text-lg sm:text-xl font-serif font-semibold text-slate-100"></h3>
+          <span id="arc-modal-work" class="text-xs text-sky-300"></span>
+          <span id="arc-modal-counter" class="text-xs font-mono text-slate-400"></span>
+        </div>
+        <button
+          id="arc-modal-close"
+          type="button"
+          class="px-3 py-1.5 rounded-lg border border-[#23304a] bg-[#111827]/80 text-xs text-slate-300 hover:text-white hover:border-sky-500/50 transition-colors cursor-pointer"
+        >
+          关闭 (Esc)
+        </button>
+      </div>
+
+      <!-- Focused Stage -->
+      <div class="relative w-full max-w-4xl aspect-video rounded-2xl overflow-hidden border border-[#23304a] bg-[#090d16] shadow-2xl">
+        <img
+          id="arc-stage-img"
+          src=""
+          alt=""
+          class="w-full h-full object-contain transition-opacity duration-200"
+        />
+        <button
+          id="arc-prev-btn"
+          type="button"
+          aria-label="上一张"
+          class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#090d16]/75 border border-[#23304a] text-slate-200 hover:text-white hover:border-sky-400/60 flex items-center justify-center transition-colors cursor-pointer"
+        >
+          ←
+        </button>
+        <button
+          id="arc-next-btn"
+          type="button"
+          aria-label="下一张"
+          class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#090d16]/75 border border-[#23304a] text-slate-200 hover:text-white hover:border-sky-400/60 flex items-center justify-center transition-colors cursor-pointer"
+        >
+          →
+        </button>
+      </div>
+
+      <!-- Semicircular Arc Fan Strip -->
+      <div
+        id="arc-fan-strip"
+        class="relative w-full max-w-4xl h-40 sm:h-44 mt-4 flex items-start justify-center overflow-visible select-none"
+      ></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const modal = document.getElementById('showcase-arc-modal');
+      const titleEl = document.getElementById('arc-modal-title');
+      const workEl = document.getElementById('arc-modal-work');
+      const counterEl = document.getElementById('arc-modal-counter');
+      const stageImg = document.getElementById('arc-stage-img') as HTMLImageElement | null;
+      const fanStrip = document.getElementById('arc-fan-strip');
+      const closeBtn = document.getElementById('arc-modal-close');
+      const prevBtn = document.getElementById('arc-prev-btn');
+      const nextBtn = document.getElementById('arc-next-btn');
+
+      if (!modal || !stageImg || !fanStrip) return;
+
+      let currentImages: string[] = [];
+      let currentName = '';
+      let activeIndex = 0;
+
+      function renderArc() {
+        if (!currentImages.length || !stageImg || !fanStrip) return;
+        stageImg.src = currentImages[activeIndex];
+        stageImg.alt = `${currentName} 第 ${activeIndex + 1} 张`;
+        if (counterEl) {
+          counterEl.textContent = `${activeIndex + 1} / ${currentImages.length}`;
+        }
+
+        fanStrip.innerHTML = '';
+        const mid = (currentImages.length - 1) / 2;
+        const stepX = Math.min(148, 520 / Math.max(1, currentImages.length - 1));
+
+        currentImages.forEach((src, idx) => {
+          const offset = idx - mid;
+          const x = offset * stepX;
+          // Semicircular arc: center highest, outer cards curve downward and tilt like a fan
+          const y = Math.pow(offset, 2) * 16 + (idx === activeIndex ? -8 : 8);
+          const rot = offset * 8;
+          const isActive = idx === activeIndex;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'absolute top-2 w-36 sm:w-44 aspect-video rounded-xl overflow-hidden border transition-all duration-300 cursor-pointer shadow-lg',
+            isActive
+              ? 'border-sky-400 ring-2 ring-sky-400/40 scale-105 z-20 brightness-110'
+              : 'border-[#23304a] opacity-75 hover:opacity-100 z-10',
+          ].join(' ');
+          btn.style.transform = `translateX(${x}px) translateY(${y}px) rotate(${rot}deg)`;
+          btn.innerHTML = `<img src="${src}" alt="${currentName} ${idx + 1}" class="w-full h-full object-cover" />`;
+          btn.addEventListener('click', () => {
+            activeIndex = idx;
+            renderArc();
+          });
+          fanStrip.appendChild(btn);
+        });
+      }
+
+      function openModal(payload: { name: string; work: string; images: string[] }) {
+        currentName = payload.name;
+        currentImages = payload.images || [];
+        activeIndex = 0;
+        if (titleEl) titleEl.textContent = payload.name;
+        if (workEl) workEl.textContent = `《${payload.work}》`;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        renderArc();
+      }
+
+      function closeModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.showcase-gallery-trigger').forEach((el) => {
+        el.addEventListener('click', () => {
+          const raw = el.getAttribute('data-showcase-gallery');
+          if (!raw) return;
+          openModal(JSON.parse(raw));
+        });
+      });
+
+      closeBtn?.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+      prevBtn?.addEventListener('click', () => {
+        if (!currentImages.length) return;
+        activeIndex = (activeIndex - 1 + currentImages.length) % currentImages.length;
+        renderArc();
+      });
+      nextBtn?.addEventListener('click', () => {
+        if (!currentImages.length) return;
+        activeIndex = (activeIndex + 1) % currentImages.length;
+        renderArc();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (modal.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeModal();
+        if (e.key === 'ArrowLeft') prevBtn?.dispatchEvent(new Event('click'));
+        if (e.key === 'ArrowRight') nextBtn?.dispatchEvent(new Event('click'));
+      });
+    })();
+  </script>
 </BaseLayout>

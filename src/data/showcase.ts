@@ -16,8 +16,9 @@ export interface ShowcaseCharacter {
   name: string;
   work: string;
   image: string;
-  url: string;
-  channelLabel: string;
+  gallery?: string[];
+  url?: string;
+  channelLabel?: string;
   tags: string[];
   note: string;
   aspect?: 'landscape' | 'portrait';
@@ -42,6 +43,20 @@ export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
     channelLabel: 'Telegram · XP (@lnxxxp)',
     tags: ['龙角与长尾', '青绿发色', '灵动体态'],
     note: '点击卡片直接跳转到 Telegram 频道观看原视频。',
+    aspect: 'landscape',
+  },
+  {
+    id: 'maomao-red-banquet',
+    name: '猫猫（盛装回眸）',
+    work: '药屋少女的呢喃',
+    image: '/images/showcase/maomao-red-1.jpg',
+    gallery: [
+      '/images/showcase/maomao-red-1.jpg',
+      '/images/showcase/maomao-red-2.jpg',
+      '/images/showcase/maomao-red-3.jpg',
+    ],
+    tags: ['罗家大小姐', '盛装挽发', '红柱回眸三连'],
+    note: '宴会盛装转身闭眼三连帧，点击卡片以弧形扇面展开全部连拍。',
     aspect: 'landscape',
   },
 ];
