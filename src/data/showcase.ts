@@ -8,7 +8,6 @@ export interface ShowcaseTrack {
   cover: string;
   duration: string;
   tag?: string;
-  note?: string;
 }
 
 export interface ShowcaseCharacter {

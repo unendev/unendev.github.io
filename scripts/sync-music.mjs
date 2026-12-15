@@ -82,7 +82,6 @@ async function main() {
         cover: cover || prev?.cover || '',
         duration: formatDuration(t.dt || 0),
         tag: prev?.tag || playlistName,
-        note: prev?.note || `来自歌单「${playlistName}」`,
       });
     }
 

@@ -64,13 +64,11 @@ import { NETEASE_PLAYLIST, SHOWCASE_TRACKS, SHOWCASE_CHARACTERS } from '../data/
                   )}
                 </div>
                 <p class="text-xs text-slate-400 line-clamp-1 mt-1">{track.artist}</p>
-                <p class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{track.album}</p>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                  <p class="text-[11px] text-slate-500 line-clamp-1">{track.album}</p>
+                  <span class="text-[11px] font-mono text-slate-500 shrink-0">{track.duration}</span>
+                </div>
               </div>
-            </div>
-
-            <div class="mt-3 pt-3 border-t border-[#23304a]/60 flex items-center justify-between gap-3">
-              <p class="text-xs text-slate-400 line-clamp-1">{track.note || '单曲循环中'}</p>
-              <span class="text-[11px] font-mono text-slate-500 shrink-0">{track.duration}</span>
             </div>
           </a>
         ))}
