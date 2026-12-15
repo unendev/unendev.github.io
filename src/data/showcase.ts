@@ -9,21 +9,18 @@ export interface ShowcaseTrack {
   note?: string;
 }
 
-export interface ShowcaseCharacter {
-  id: string;
-  name: string;
-  work: string;
-  image: string;
-  tags: string[];
-  note: string;
-  aspect?: 'landscape' | 'portrait';
-}
-
 export const NETEASE_PLAYLIST = {
   id: '18727120284',
   name: '逝去',
   url: 'https://music.163.com/#/playlist?id=18727120284',
   profileUrl: 'https://music.163.com/#/user/home?id=646467996',
+};
+
+export const TELEGRAM_CHANNEL = {
+  name: 'XP',
+  handle: '@lnxxxp',
+  url: 'https://t.me/lnxxxp',
+  description: '日常收藏的角色动画与视觉切片，统一存放在 Telegram 频道中。',
 };
 
 export const SHOWCASE_TRACKS: ShowcaseTrack[] = [
@@ -45,7 +42,7 @@ export const SHOWCASE_TRACKS: ShowcaseTrack[] = [
     cover: '/images/showcase/music-687468.jpg',
     duration: '05:27',
     tag: '常听',
-    note: '清澈又克制的声线，适合深夜写代码或发呆。',
+    note: '深沉的感情底色，节奏与韵律很稳，唱起来不疾不徐。',
   },
   {
     id: '2140326841',
@@ -65,7 +62,7 @@ export const SHOWCASE_TRACKS: ShowcaseTrack[] = [
     cover: '/images/showcase/music-27948638.jpg',
     duration: '04:40',
     tag: 'Chillstep',
-    note: '电子铺底里的温柔回响，节奏稳而不吵。',
+    note: '总让人有种恍惚感，少年时期就能听出它的节奏与深沉。',
   },
   {
     id: '687111',
@@ -75,18 +72,6 @@ export const SHOWCASE_TRACKS: ShowcaseTrack[] = [
     cover: '/images/showcase/music-687111.jpg',
     duration: '05:54',
     tag: '常听',
-    note: '轻盈明亮的钢琴与弦乐交织，像春风穿过房间。',
-  },
-];
-
-export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
-  {
-    id: 'xiaer',
-    name: '夏儿',
-    work: '蓝色星原：旅谣',
-    image: '/images/showcase/xiaer.jpg',
-    tags: ['龙角与长尾', '青绿发色', '灵动体态'],
-    note: '歪头回眸时带着一点狡黠的轻盈感，从角、发梢到尾巴的线条都很舒展。',
-    aspect: 'landscape',
+    note: '明亮轻盈的听感，像春风穿过房间，带着弦乐般的流动感。',
   },
 ];
