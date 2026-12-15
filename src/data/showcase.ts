@@ -15,12 +15,22 @@ export interface ShowcaseCharacter {
   name: string;
   work: string;
   image: string;
-  gallery?: string[];
-  url?: string;
-  channelLabel?: string;
+  url: string;
+  channelLabel: string;
   tags: string[];
   note: string;
   aspect?: 'landscape' | 'portrait';
+}
+
+export interface ShowcaseBook {
+  id: string;
+  title: string;
+  author: string;
+  cover: string;
+  url: string;
+  chaptersCount: number;
+  tags: string[];
+  intro: string;
 }
 
 export const NETEASE_PLAYLIST = {
@@ -44,18 +54,17 @@ export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
     note: '点击卡片直接跳转到 Telegram 频道观看原视频。',
     aspect: 'landscape',
   },
+];
+
+export const SHOWCASE_BOOKS: ShowcaseBook[] = [
   {
-    id: 'maomao-red-banquet',
-    name: '猫猫（盛装回眸）',
-    work: '药屋少女的呢喃',
-    image: '/images/showcase/maomao-red-1.jpg',
-    gallery: [
-      '/images/showcase/maomao-red-1.jpg',
-      '/images/showcase/maomao-red-2.jpg',
-      '/images/showcase/maomao-red-3.jpg',
-    ],
-    tags: ['罗家大小姐', '盛装挽发', '红柱回眸三连'],
-    note: '宴会盛装转身闭眼三连帧，点击卡片以弧形扇面展开全部连拍。',
-    aspect: 'landscape',
+    id: 'gensokyo',
+    title: '众神眷恋幻想乡',
+    author: '幻想乡之恋',
+    cover: '/images/showcase/book-gensokyo.jpg',
+    url: '/showcase/gensokyo/',
+    chaptersCount: 47,
+    tags: ['东方Project', '同人', '日常'],
+    intro: '那是隐于幻想的世界，孤独的，遗忘的，忧伤的，淡漠的，欢乐的……各式各样的少女生活于此。',
   },
 ];

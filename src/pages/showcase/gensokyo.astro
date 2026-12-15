@@ -1,0 +1,164 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="众神眷恋幻想乡" description="《众神眷恋幻想乡》· 幻想乡之恋 — 纯净阅读">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+    <!-- Top Reader Bar -->
+    <div class="sticky top-16 z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 py-3 mb-8 bg-[#090d16]/95 backdrop-blur-md border-b border-[#23304a]/70 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="/showcase/" class="text-xs text-sky-300 hover:underline shrink-0">← 返回橱窗</a>
+        <span class="text-slate-600">/</span>
+        <h1 class="text-sm font-serif font-semibold text-slate-200 truncate">众神眷恋幻想乡</h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="prev-top"
+          type="button"
+          class="px-2.5 py-1.5 rounded-md border border-[#23304a] bg-[#111827] text-xs text-slate-300 hover:text-white hover:border-slate-500 disabled:opacity-35 disabled:pointer-events-none"
+        >
+          上一章
+        </button>
+        <select
+          id="chapter-select"
+          aria-label="选择章节"
+          class="max-w-[160px] sm:max-w-[220px] px-2.5 py-1.5 rounded-md border border-[#23304a] bg-[#111827] text-xs text-slate-200 focus:outline-none focus:border-sky-500"
+        >
+          <option value="0">加载目录中...</option>
+        </select>
+        <button
+          id="next-top"
+          type="button"
+          class="px-2.5 py-1.5 rounded-md border border-[#23304a] bg-[#111827] text-xs text-slate-300 hover:text-white hover:border-slate-500 disabled:opacity-35 disabled:pointer-events-none"
+        >
+          下一章
+        </button>
+      </div>
+    </div>
+
+    <!-- Chapter Content -->
+    <article id="reader-article" class="min-h-[60vh]">
+      <header class="mb-8 pb-5 border-b border-[#23304a]/60">
+        <p id="chapter-meta" class="text-xs font-mono text-slate-500 mb-2">第 1 章</p>
+        <h2 id="chapter-title" class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">正在加载...</h2>
+      </header>
+
+      <div id="chapter-body" class="space-y-4 text-[17px] leading-[1.9] text-slate-200 font-serif">
+        <p class="text-slate-400">正在载入章节内容...</p>
+      </div>
+    </article>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="章节翻页" class="mt-12 pt-8 border-t border-[#23304a]/70 flex items-center justify-between gap-4">
+      <button
+        id="prev-bottom"
+        type="button"
+        class="px-4 py-2.5 rounded-xl border border-[#23304a] bg-[#111827]/70 text-sm text-slate-200 hover:border-sky-500/50 hover:text-sky-300 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+      >
+        ← 上一章
+      </button>
+      <span id="progress-label" class="text-xs font-mono text-slate-500">- / -</span>
+      <button
+        id="next-bottom"
+        type="button"
+        class="px-4 py-2.5 rounded-xl border border-[#23304a] bg-[#111827]/70 text-sm text-slate-200 hover:border-sky-500/50 hover:text-sky-300 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+      >
+        下一章 →
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'showcase_novel_gensokyo_idx';
+      const selectEl = document.getElementById('chapter-select') as HTMLSelectElement | null;
+      const metaEl = document.getElementById('chapter-meta');
+      const titleEl = document.getElementById('chapter-title');
+      const bodyEl = document.getElementById('chapter-body');
+      const progressEl = document.getElementById('progress-label');
+      const prevTop = document.getElementById('prev-top') as HTMLButtonElement | null;
+      const nextTop = document.getElementById('next-top') as HTMLButtonElement | null;
+      const prevBottom = document.getElementById('prev-bottom') as HTMLButtonElement | null;
+      const nextBottom = document.getElementById('next-bottom') as HTMLButtonElement | null;
+
+      interface Chapter {
+        index: number;
+        title: string;
+        paragraphs: string[];
+      }
+
+      let chapters: Chapter[] = [];
+      let currentIdx = 0;
+
+      function renderChapter(idx: number, scrollTop = true) {
+        if (!chapters.length) return;
+        currentIdx = Math.max(0, Math.min(idx, chapters.length - 1));
+        localStorage.setItem(STORAGE_KEY, String(currentIdx));
+
+        const ch = chapters[currentIdx];
+        if (selectEl) selectEl.value = String(currentIdx);
+        if (metaEl) metaEl.textContent = `第 ${currentIdx + 1} / ${chapters.length} 章`;
+        if (titleEl) titleEl.textContent = ch.title;
+        if (progressEl) progressEl.textContent = `${currentIdx + 1} / ${chapters.length}`;
+
+        if (bodyEl) {
+          bodyEl.innerHTML = '';
+          const frag = document.createDocumentFragment();
+          for (const text of ch.paragraphs) {
+            const p = document.createElement('p');
+            p.className = 'indent-[2em]';
+            p.textContent = text;
+            frag.appendChild(p);
+          }
+          bodyEl.appendChild(frag);
+        }
+
+        const isFirst = currentIdx === 0;
+        const isLast = currentIdx === chapters.length - 1;
+        if (prevTop) prevTop.disabled = isFirst;
+        if (prevBottom) prevBottom.disabled = isFirst;
+        if (nextTop) nextTop.disabled = isLast;
+        if (nextBottom) nextBottom.disabled = isLast;
+
+        if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      fetch('/data/novel-gensokyo.json')
+        .then((r) => r.json())
+        .then((data) => {
+          chapters = Array.isArray(data?.chapters) ? data.chapters : [];
+          if (!chapters.length) {
+            if (bodyEl) bodyEl.innerHTML = '<p class="text-slate-400">暂无章节数据。</p>';
+            return;
+          }
+          if (selectEl) {
+            selectEl.innerHTML = '';
+            chapters.forEach((ch, idx) => {
+              const opt = document.createElement('option');
+              opt.value = String(idx);
+              opt.textContent = `${idx + 1}. ${ch.title}`;
+              selectEl.appendChild(opt);
+            });
+          }
+          const saved = Number(localStorage.getItem(STORAGE_KEY) || '0');
+          renderChapter(Number.isFinite(saved) ? saved : 0, false);
+        })
+        .catch(() => {
+          if (bodyEl) bodyEl.innerHTML = '<p class="text-rose-400">章节加载失败，请刷新重试。</p>';
+        });
+
+      selectEl?.addEventListener('change', () => renderChapter(Number(selectEl.value)));
+      prevTop?.addEventListener('click', () => renderChapter(currentIdx - 1));
+      prevBottom?.addEventListener('click', () => renderChapter(currentIdx - 1));
+      nextTop?.addEventListener('click', () => renderChapter(currentIdx + 1));
+      nextBottom?.addEventListener('click', () => renderChapter(currentIdx + 1));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target instanceof HTMLSelectElement) return;
+        if (e.key === 'ArrowLeft' && currentIdx > 0) renderChapter(currentIdx - 1);
+        if (e.key === 'ArrowRight' && currentIdx < chapters.length - 1) renderChapter(currentIdx + 1);
+      });
+    })();
+  </script>
+</BaseLayout>
