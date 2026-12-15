@@ -1,20 +1,20 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { NETEASE_PLAYLIST, SHOWCASE_TRACKS, TELEGRAM_CHANNEL } from '../data/showcase';
+import { NETEASE_PLAYLIST, SHOWCASE_TRACKS, SHOWCASE_CHARACTERS } from '../data/showcase';
 ---
 
-<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听的歌，以及外部频道入口。">
+<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听的歌，以及喜欢的角色。">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
     <header class="mb-10 pb-6 border-b border-[#23304a]/70">
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">橱窗</h1>
           <p class="text-sm text-slate-400 mt-2">
-            不写成长篇议论，只把最近喜欢听的歌和个人收藏入口放在这里。
+            不写成长篇议论，只把最近喜欢听的歌和觉得有魅力的角色放在这里。
           </p>
         </div>
         <span class="text-xs font-mono text-slate-500">
-          {SHOWCASE_TRACKS.length} 首曲目 · 1 个频道
+          {SHOWCASE_TRACKS.length} 首曲目 · {SHOWCASE_CHARACTERS.length} 位角色
         </span>
       </div>
     </header>
@@ -77,34 +77,58 @@ import { NETEASE_PLAYLIST, SHOWCASE_TRACKS, TELEGRAM_CHANNEL } from '../data/sho
       </div>
     </section>
 
-    <!-- Telegram Channel Portal -->
-    <section aria-labelledby="channel-heading">
-      <div class="flex items-baseline gap-3 mb-6">
-        <h2 id="channel-heading" class="text-xl font-serif font-semibold text-slate-100">视觉收藏</h2>
-        <span class="text-xs text-slate-500">外部频道直达</span>
+    <!-- Characters Section -->
+    <section aria-labelledby="characters-heading">
+      <div class="flex items-baseline justify-between gap-4 mb-6">
+        <div class="flex items-baseline gap-3">
+          <h2 id="characters-heading" class="text-xl font-serif font-semibold text-slate-100">美少女</h2>
+          <span class="text-xs text-slate-500">点击卡片跳转 Telegram 频道观看对应视频</span>
+        </div>
       </div>
 
-      <a
-        href={TELEGRAM_CHANNEL.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#23304a] bg-[#111827]/60 p-6 hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
-      >
-        <div>
-          <div class="flex items-center gap-3">
-            <h3 class="text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
-              Telegram 频道 · {TELEGRAM_CHANNEL.name}
-            </h3>
-            <span class="px-2 py-0.5 rounded text-xs font-mono bg-slate-800/80 text-slate-400 border border-[#23304a]">
-              {TELEGRAM_CHANNEL.handle}
-            </span>
-          </div>
-          <p class="text-sm text-slate-400 mt-2">{TELEGRAM_CHANNEL.description}</p>
-        </div>
-        <span class="text-sm text-sky-300 group-hover:translate-x-1 transition-transform shrink-0">
-          打开频道 →
-        </span>
-      </a>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {SHOWCASE_CHARACTERS.map((char) => (
+          <a
+            href={char.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
+          >
+            <div class="relative overflow-hidden bg-[#090d16]">
+              <div class:list={[char.aspect === 'portrait' ? 'aspect-[3/4]' : 'aspect-video', 'w-full overflow-hidden']}>
+                <img
+                  src={char.image}
+                  alt={`${char.name}（${char.work}）`}
+                  loading="lazy"
+                  decoding="async"
+                  class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
+                />
+              </div>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090d16]/85 to-transparent" />
+            </div>
+
+            <div class="p-5">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                <h3 class="text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
+                  {char.name}
+                </h3>
+                <span class="text-xs text-sky-300/90">《{char.work}》</span>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed mb-4">{char.note}</p>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5">
+                  {char.tags.map((tag) => (
+                    <span class="px-2 py-0.5 rounded-md text-[11px] text-slate-400 bg-slate-800/70 border border-[#23304a]">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <span class="text-xs text-sky-300 shrink-0">{char.channelLabel} →</span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
     </section>
   </div>
 </BaseLayout>
