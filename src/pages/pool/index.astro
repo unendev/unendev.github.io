@@ -6,26 +6,26 @@ import seedPool from '../../data/pool.json';
   Constraint Brief (Workflow B):
   - Hierarchy:
     * Primary: 抽签台 (Draw Stage) with single primary CTA ("抽一件") and focused result card (做什么 + 怎么做).
-    * Secondary: 池子列表 (Pool Inventory) 2-column grid + AI 维护助手协同抽屉/侧栏 (7860/8300).
-    * Tertiary: Meta chips (分类/精力/时长/权重/冷却天数), connection badge, undo & blog sync controls.
+    * Secondary: 池子列表 (Pool Inventory) 2-column grid (strictly read-only for visitors; edit/AI unlocked only after owner token verification).
+    * Tertiary: Meta chips (分类/精力/时长/权重/冷却天数), subtle owner login trigger, undo & blog sync controls.
   - Tokens (existing blog system):
     * Surfaces: #090d16 (canvas), #111827 (surface), #151f32 (card), #23304a (border)
     * Text (max 3 shades): slate-100 (primary), slate-300 (body), slate-400 (muted)
     * Accent: sky-400 / sky-500 (primary CTA & active pills), amber-300 (cooldown notice)
 -->
-<BaseLayout title="轮换池" description="想不起做什么的时候，按当下精力与时长抽一件直接开始，配合本地 AI 协同维护。">
+<BaseLayout title="轮换池" description="想不起做什么的时候，按当下精力与时长抽一件直接开始。">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 md:py-12">
     <!-- Top Header -->
-    <header class="mb-8 pb-6 border-b border-[#23304a]/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <header class="mb-6 pb-6 border-b border-[#23304a]/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div>
         <div class="flex flex-wrap items-center gap-3">
           <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">轮换池</h1>
           <span
             id="pool-conn-badge"
-            class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-mono border border-[#23304a] bg-[#111827] text-slate-400"
+            class="hidden inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-mono border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
           >
-            <span id="pool-conn-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-            <span id="pool-conn-text">正在检测本地桥接</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>站长已解锁</span>
           </span>
         </div>
         <p class="text-sm text-slate-400 mt-2">
@@ -52,12 +52,60 @@ import seedPool from '../../data/pool.json';
           id="pool-ai-toggle-btn"
           type="button"
           aria-expanded="true"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition-colors"
+          class="hidden px-3.5 py-1.5 rounded-lg text-xs font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition-colors"
         >
           收起 AI 助手
         </button>
+        <button
+          id="pool-logout-btn"
+          type="button"
+          class="hidden px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 border border-transparent hover:border-[#23304a] transition-colors"
+        >
+          退出
+        </button>
+        <button
+          id="pool-login-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors"
+        >
+          登录
+        </button>
       </div>
     </header>
+
+    <!-- Compact Owner Login Bar (hidden by default) -->
+    <form
+      id="pool-login-bar"
+      class="hidden mb-6 rounded-xl border border-[#23304a] bg-[#111827] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div class="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+        <label for="pool-login-input" class="text-xs text-slate-300 shrink-0">管理口令</label>
+        <input
+          id="pool-login-input"
+          type="password"
+          autocomplete="current-password"
+          placeholder="输入本地口令以解锁编辑与 AI 助手"
+          class="w-full sm:w-72 px-3 py-1.5 rounded-lg text-xs bg-[#090d16] border border-[#23304a] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+        />
+        <span id="pool-login-error" class="text-xs text-rose-300"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="pool-login-submit"
+          type="submit"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors"
+        >
+          验证解锁
+        </button>
+        <button
+          id="pool-login-cancel"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200"
+        >
+          取消
+        </button>
+      </div>
+    </form>
 
     <!-- Status Notice Bar -->
     <div id="pool-toast" class="hidden mb-6 px-4 py-2.5 rounded-lg border border-[#23304a] bg-[#111827] text-xs text-slate-300"></div>
@@ -65,7 +113,7 @@ import seedPool from '../../data/pool.json';
     <!-- Main Workspace Grid -->
     <div id="pool-workspace-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
       <!-- Left Column: Draw Stage + Inventory -->
-      <div id="pool-main-col" class="xl:col-span-7 space-y-8 min-w-0">
+      <div id="pool-main-col" class="xl:col-span-12 space-y-8 min-w-0">
         <!-- Primary Feature: Draw Stage -->
         <section aria-label="抽签台" class="rounded-2xl border border-[#23304a] bg-[#111827]/90 p-5 sm:p-7 shadow-lg shadow-black/20">
           <div class="flex flex-col gap-4 pb-5 border-b border-[#23304a]/70">
@@ -100,7 +148,7 @@ import seedPool from '../../data/pool.json';
 
           <!-- Draw Result Empty State -->
           <div id="draw-empty-state" class="pt-6 pb-2 text-sm text-slate-400 leading-relaxed">
-            选好当下精力与空闲时长，点击「抽一件」；有新想法时直接丢给 AI 助手放进池子。
+            选好当下精力与空闲时长，点击「抽一件」，直接按卡片上的第一步开始。
           </div>
 
           <!-- Draw Result Active Card -->
@@ -119,7 +167,7 @@ import seedPool from '../../data/pool.json';
               <button
                 id="draw-done-btn"
                 type="button"
-                class="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition-colors"
+                class="hidden px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition-colors"
               >
                 记一次完成
               </button>
@@ -159,14 +207,14 @@ import seedPool from '../../data/pool.json';
               <button
                 id="pool-manual-toggle-btn"
                 type="button"
-                class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 transition-colors"
+                class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 transition-colors"
               >
                 + 手动新增
               </button>
             </div>
           </div>
 
-          <!-- Inline Manual Add / Edit Form -->
+          <!-- Inline Manual Add / Edit Form (owner only) -->
           <form id="pool-manual-form" class="hidden rounded-xl border border-[#23304a] bg-[#111827] p-5 space-y-4">
             <div class="flex items-center justify-between">
               <h3 id="manual-form-heading" class="text-sm font-semibold text-slate-100">新增事项</h3>
@@ -226,8 +274,8 @@ import seedPool from '../../data/pool.json';
         </section>
       </div>
 
-      <!-- Right Column: AI Co-Editor Panel -->
-      <aside id="pool-ai-panel" aria-label="AI 维护助手" class="xl:col-span-5 rounded-2xl border border-[#23304a] bg-[#111827]/95 flex flex-col overflow-hidden xl:sticky xl:top-20 max-h-[82vh]">
+      <!-- Right Column: AI Co-Editor Panel (hidden until owner login) -->
+      <aside id="pool-ai-panel" aria-label="AI 维护助手" class="hidden xl:col-span-5 rounded-2xl border border-[#23304a] bg-[#111827]/95 flex flex-col overflow-hidden xl:sticky xl:top-20 max-h-[82vh]">
         <div class="px-5 py-4 border-b border-[#23304a] space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-semibold text-slate-100">AI 维护助手</h2>
@@ -240,16 +288,11 @@ import seedPool from '../../data/pool.json';
           <div class="flex items-center gap-2">
             <label for="ai-channel-select" class="text-xs text-slate-400 shrink-0">通道</label>
             <select id="ai-channel-select" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-[#090d16] border border-[#23304a] text-slate-200 focus:outline-none focus:border-sky-500">
-              <option value="7860|gemini-3.5-flash-lite|low">7860 · 轻模型低思考 (gemini-3.5-flash-lite)</option>
               <option value="7860|gemini-4-hydrogen|low">7860 · Hydrogen 低思考 (gemini-4-hydrogen)</option>
+              <option value="7860|gemini-4-neon|low">7860 · Neon 低思考 (gemini-4-neon)</option>
               <option value="8300|gemini-4-hydrogen|">8300 · Hydrogen (gemini-4-hydrogen)</option>
             </select>
           </div>
-        </div>
-
-        <!-- Offline Notice inside AI Panel -->
-        <div id="ai-offline-banner" class="hidden px-5 py-3 bg-[#151f32] border-b border-[#23304a] text-xs text-slate-400 leading-relaxed">
-          未检测到本机 Pulse 桥接服务（127.0.0.1:3600），当前为离线浏览与本地抽签模式。在电脑上启动 Pulse Monitor 后刷新页面即可恢复 AI 对话维护。
         </div>
 
         <!-- Quick Suggestions + Chat Stream -->
@@ -309,9 +352,10 @@ import seedPool from '../../data/pool.json';
   <script is:inline>
     (function () {
       const PULSE_BASE = 'http://127.0.0.1:3600/api/pool';
-      const STORAGE_KEY = 'unendev_pool_v1';
+      const TOKEN_STORAGE_KEY = 'unendev_pool_token';
       const CHANNEL_STORAGE_KEY = 'unendev_pool_ai_channel';
       const AUTO_APPLY_STORAGE_KEY = 'unendev_pool_auto_apply';
+      const DEFAULT_CHANNEL_VALUE = '7860|gemini-4-hydrogen|low';
 
       const ENERGY_LABEL = { low: '低精力', medium: '中精力', high: '高精力' };
       const ENERGY_ORDER = { low: 1, medium: 2, high: 3 };
@@ -323,7 +367,8 @@ import seedPool from '../../data/pool.json';
       } catch (_) {}
 
       const state = {
-        mode: 'probing', // 'local' | 'offline' | 'probing'
+        authed: false,
+        token: '',
         pool: normalizePoolClient(seedData),
         canUndo: false,
         energyFilter: 'all',
@@ -339,13 +384,17 @@ import seedPool from '../../data/pool.json';
 
       const el = {
         connBadge: document.getElementById('pool-conn-badge'),
-        connDot: document.getElementById('pool-conn-dot'),
-        connText: document.getElementById('pool-conn-text'),
         undoBtn: document.getElementById('pool-undo-btn'),
         syncBtn: document.getElementById('pool-sync-btn'),
         aiToggleBtn: document.getElementById('pool-ai-toggle-btn'),
+        logoutBtn: document.getElementById('pool-logout-btn'),
+        loginBtn: document.getElementById('pool-login-btn'),
+        loginBar: document.getElementById('pool-login-bar'),
+        loginInput: document.getElementById('pool-login-input'),
+        loginError: document.getElementById('pool-login-error'),
+        loginSubmit: document.getElementById('pool-login-submit'),
+        loginCancel: document.getElementById('pool-login-cancel'),
         toast: document.getElementById('pool-toast'),
-        workspaceGrid: document.getElementById('pool-workspace-grid'),
         mainCol: document.getElementById('pool-main-col'),
         aiPanel: document.getElementById('pool-ai-panel'),
         drawBtn: document.getElementById('pool-draw-btn'),
@@ -375,7 +424,6 @@ import seedPool from '../../data/pool.json';
         manualCooldown: document.getElementById('manual-cooldown'),
         aiAutoApply: document.getElementById('ai-auto-apply'),
         aiChannelSelect: document.getElementById('ai-channel-select'),
-        aiOfflineBanner: document.getElementById('ai-offline-banner'),
         aiMessages: document.getElementById('ai-chat-messages'),
         aiEmptyPrompts: document.getElementById('ai-empty-prompts'),
         aiForm: document.getElementById('ai-chat-form'),
@@ -457,42 +505,34 @@ import seedPool from '../../data/pool.json';
         return node;
       }
 
-      function saveOfflineStorage() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.pool));
-        } catch (_) {}
-      }
-
-      function loadOfflineStorage() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return null;
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-            return normalizePoolClient(parsed);
-          }
-        } catch (_) {}
-        return null;
-      }
-
-      function updateConnectionUI() {
-        if (state.mode === 'local') {
-          el.connDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-          el.connText.textContent = '本地已连接';
-          el.syncBtn.classList.remove('hidden');
-          el.undoBtn.classList.toggle('hidden', !state.canUndo);
-          el.aiOfflineBanner.classList.add('hidden');
-          el.aiInput.disabled = false;
-          el.aiSendBtn.disabled = false;
-        } else if (state.mode === 'offline') {
-          el.connDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
-          el.connText.textContent = '离线浏览模式';
-          el.syncBtn.classList.add('hidden');
-          el.undoBtn.classList.add('hidden');
-          el.aiOfflineBanner.classList.remove('hidden');
-          el.aiInput.disabled = true;
-          el.aiSendBtn.disabled = true;
+      function authHeaders(extra) {
+        const headers = { ...(extra || {}) };
+        if (state.token) {
+          headers['X-Pool-Token'] = state.token;
         }
+        return headers;
+      }
+
+      function updateAuthUI() {
+        const unlocked = state.authed;
+        el.connBadge.classList.toggle('hidden', !unlocked);
+        el.syncBtn.classList.toggle('hidden', !unlocked);
+        el.aiToggleBtn.classList.toggle('hidden', !unlocked);
+        el.logoutBtn.classList.toggle('hidden', !unlocked);
+        el.loginBtn.classList.toggle('hidden', unlocked);
+        el.undoBtn.classList.toggle('hidden', !(unlocked && state.canUndo));
+        el.drawDoneBtn.classList.toggle('hidden', !unlocked);
+        el.manualToggleBtn.classList.toggle('hidden', !unlocked);
+        if (!unlocked) {
+          el.manualForm.classList.add('hidden');
+        }
+
+        const showAiSidebar = unlocked && state.aiPanelOpen;
+        el.aiPanel.classList.toggle('hidden', !showAiSidebar);
+        el.mainCol.classList.toggle('xl:col-span-7', showAiSidebar);
+        el.mainCol.classList.toggle('xl:col-span-12', !showAiSidebar);
+        el.aiToggleBtn.textContent = state.aiPanelOpen ? '收起 AI 助手' : '打开 AI 助手';
+        el.aiToggleBtn.setAttribute('aria-expanded', String(state.aiPanelOpen));
       }
 
       function renderFilterPills() {
@@ -548,7 +588,7 @@ import seedPool from '../../data/pool.json';
         }
 
         el.drawTitle.textContent = item.title;
-        el.drawHow.textContent = item.how || '暂未填写具体做法，可以直接在右侧让 AI 帮你补全第一步。';
+        el.drawHow.textContent = item.how || '暂未填写具体做法。';
       }
 
       function renderInventory() {
@@ -620,27 +660,29 @@ import seedPool from '../../data/pool.json';
             renderAll();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           });
-
-          const doneBtn = createEl('button', 'text-slate-300 hover:text-slate-100', '打卡');
-          doneBtn.type = 'button';
-          doneBtn.addEventListener('click', () => applyOpsUnified([{ op: 'mark_done', id: item.id, date: todayStr() }], `已记录「${item.title}」完成`));
-
-          const editBtn = createEl('button', 'text-slate-400 hover:text-slate-200', '编辑');
-          editBtn.type = 'button';
-          editBtn.addEventListener('click', () => openManualForm(item));
-
-          const delBtn = createEl('button', 'text-slate-500 hover:text-rose-300', '删除');
-          delBtn.type = 'button';
-          delBtn.addEventListener('click', () => {
-            if (window.confirm(`确定从池中移除「${item.title}」？`)) {
-              applyOpsUnified([{ op: 'delete', id: item.id }], `已移除「${item.title}」`);
-            }
-          });
-
           actions.appendChild(pickBtn);
-          actions.appendChild(doneBtn);
-          actions.appendChild(editBtn);
-          actions.appendChild(delBtn);
+
+          if (state.authed) {
+            const doneBtn = createEl('button', 'text-slate-300 hover:text-slate-100', '打卡');
+            doneBtn.type = 'button';
+            doneBtn.addEventListener('click', () => applyOpsAuthed([{ op: 'mark_done', id: item.id, date: todayStr() }], `已记录「${item.title}」完成`));
+
+            const editBtn = createEl('button', 'text-slate-400 hover:text-slate-200', '编辑');
+            editBtn.type = 'button';
+            editBtn.addEventListener('click', () => openManualForm(item));
+
+            const delBtn = createEl('button', 'text-slate-500 hover:text-rose-300', '删除');
+            delBtn.type = 'button';
+            delBtn.addEventListener('click', () => {
+              if (window.confirm(`确定从池中移除「${item.title}」？`)) {
+                applyOpsAuthed([{ op: 'delete', id: item.id }], `已移除「${item.title}」`);
+              }
+            });
+
+            actions.appendChild(doneBtn);
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+          }
 
           bottom.appendChild(metaEl);
           bottom.appendChild(actions);
@@ -652,7 +694,7 @@ import seedPool from '../../data/pool.json';
       }
 
       function renderAll() {
-        updateConnectionUI();
+        updateAuthUI();
         renderFilterPills();
         renderDrawStage();
         renderInventory();
@@ -684,7 +726,7 @@ import seedPool from '../../data/pool.json';
       function drawNextItem(excludeCurrent) {
         const activeItems = state.pool.items.filter((it) => it.status !== 'paused');
         if (activeItems.length === 0) {
-          showToast('池子里还没有可抽的活跃事项，先加一条吧。', 'warn');
+          showToast('池子里还没有可抽的活跃事项。', 'warn');
           return;
         }
 
@@ -706,7 +748,6 @@ import seedPool from '../../data/pool.json';
         }
 
         if (pool.length === 0) {
-          // Relax cooldown before relaxing conditions
           pool = activeItems.filter((it) => matchesCondition(it));
           if (excludeCurrent && pool.length > 1) {
             pool = pool.filter((it) => it.id !== state.currentDrawId);
@@ -738,81 +779,43 @@ import seedPool from '../../data/pool.json';
         renderAll();
       }
 
-      function applyOpsLocallyOffline(ops) {
-        const items = state.pool.items.map((it) => ({ ...it }));
-        for (const opEntry of ops) {
-          if (!opEntry || typeof opEntry !== 'object') continue;
-          const op = String(opEntry.op || '').toLowerCase();
-          if (op === 'add') {
-            const raw = opEntry.item || opEntry;
-            if (!raw.title) continue;
-            const id = raw.id || `item-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
-            items.push({
-              id,
-              title: String(raw.title).trim(),
-              how: String(raw.how || '').trim(),
-              category: String(raw.category || '探索').trim(),
-              energy: ENERGY_LABEL[raw.energy] ? raw.energy : 'medium',
-              durationMin: Number(raw.durationMin) || 30,
-              weight: Math.max(1, Math.min(5, Number(raw.weight) || 3)),
-              cooldownDays: Math.max(0, Number(raw.cooldownDays ?? 3)),
-              lastDoneAt: null,
-              doneCount: 0,
-              status: 'active',
-              createdAt: todayStr(),
-            });
-          } else if (op === 'update') {
-            const idx = items.findIndex((it) => it.id === opEntry.id);
-            if (idx !== -1 && opEntry.patch) {
-              items[idx] = { ...items[idx], ...opEntry.patch };
-            }
-          } else if (op === 'mark_done') {
-            const idx = items.findIndex((it) => it.id === opEntry.id);
-            if (idx !== -1) {
-              items[idx] = {
-                ...items[idx],
-                lastDoneAt: opEntry.date || todayStr(),
-                doneCount: (items[idx].doneCount || 0) + 1,
-              };
-            }
-          } else if (op === 'delete') {
-            const idx = items.findIndex((it) => it.id === opEntry.id);
-            if (idx !== -1) items.splice(idx, 1);
-          }
-        }
-        state.pool = normalizePoolClient({ ...state.pool, items });
-        saveOfflineStorage();
+      function logoutToReadOnly(toastMsg) {
+        state.authed = false;
+        state.token = '';
+        state.canUndo = false;
+        state.pool = normalizePoolClient(seedData);
+        try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
+        renderAll();
+        if (toastMsg) showToast(toastMsg);
       }
 
-      async function applyOpsUnified(ops, toastMsg) {
-        if (!Array.isArray(ops) || ops.length === 0) return false;
-        if (state.mode === 'local') {
-          try {
-            const resp = await fetch(`${PULSE_BASE}/apply`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ops }),
-            });
-            const data = await resp.json();
-            if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-            state.pool = normalizePoolClient(data.pool);
-            state.canUndo = Boolean(data.canUndo);
-            renderAll();
-            if (toastMsg) showToast(toastMsg);
-            return true;
-          } catch (err) {
-            showToast(`应用变更失败：${err.message}`, 'warn');
+      async function applyOpsAuthed(ops, toastMsg) {
+        if (!state.authed || !Array.isArray(ops) || ops.length === 0) return false;
+        try {
+          const resp = await fetch(`${PULSE_BASE}/apply`, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ ops }),
+          });
+          if (resp.status === 401 || resp.status === 403) {
+            logoutToReadOnly('登录状态已失效，请重新验证口令');
             return false;
           }
-        } else {
-          applyOpsLocallyOffline(ops);
+          const data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+          state.pool = normalizePoolClient(data.pool);
+          state.canUndo = Boolean(data.canUndo);
           renderAll();
-          if (toastMsg) showToast(`${toastMsg}（暂存于当前浏览器）`);
+          if (toastMsg) showToast(toastMsg);
           return true;
+        } catch (err) {
+          showToast(`应用变更失败：${err.message}`, 'warn');
+          return false;
         }
       }
 
       function openManualForm(item) {
+        if (!state.authed) return;
         el.manualForm.classList.remove('hidden');
         if (item) {
           el.manualHeading.textContent = '编辑事项';
@@ -890,7 +893,7 @@ import seedPool from '../../data/pool.json';
               applyBtn.type = 'button';
               applyBtn.addEventListener('click', async () => {
                 applyBtn.disabled = true;
-                const ok = await applyOpsUnified(extra.ops, '已应用 AI 变更');
+                const ok = await applyOpsAuthed(extra.ops, '已应用 AI 变更');
                 if (ok) {
                   applyBtn.textContent = '已应用';
                   applyBtn.className = 'px-3 py-1 rounded-md text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
@@ -928,7 +931,7 @@ import seedPool from '../../data/pool.json';
 
       async function sendAiMessage(rawMsg) {
         const msg = String(rawMsg || '').trim();
-        if (!msg || state.aiBusy || state.mode !== 'local') return;
+        if (!msg || state.aiBusy || !state.authed) return;
 
         state.aiBusy = true;
         state.lastUserMessage = msg;
@@ -943,10 +946,10 @@ import seedPool from '../../data/pool.json';
         }, 200);
 
         try {
-          const [channel, model, reasoningEffort] = String(el.aiChannelSelect.value || '7860|gemini-3.5-flash-lite|low').split('|');
+          const [channel, model, reasoningEffort] = String(el.aiChannelSelect.value || DEFAULT_CHANNEL_VALUE).split('|');
           const resp = await fetch(`${PULSE_BASE}/chat`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
               message: msg,
               history: state.history.slice(-6),
@@ -956,6 +959,10 @@ import seedPool from '../../data/pool.json';
               autoApply: Boolean(el.aiAutoApply.checked),
             }),
           });
+          if (resp.status === 401 || resp.status === 403) {
+            logoutToReadOnly('登录状态已失效，请重新验证口令');
+            return;
+          }
           const data = await resp.json();
           if (!resp.ok || !data.ok) {
             throw new Error(data.error || `HTTP ${resp.status}`);
@@ -990,7 +997,7 @@ import seedPool from '../../data/pool.json';
         } finally {
           clearInterval(timer);
           state.aiBusy = false;
-          el.aiSendBtn.disabled = state.mode !== 'local';
+          el.aiSendBtn.disabled = false;
         }
       }
 
@@ -1022,9 +1029,9 @@ import seedPool from '../../data/pool.json';
         renderAll();
       });
       el.drawDoneBtn.addEventListener('click', async () => {
-        if (!state.currentDrawId) return;
+        if (!state.authed || !state.currentDrawId) return;
         const item = state.pool.items.find((it) => it.id === state.currentDrawId);
-        const ok = await applyOpsUnified(
+        const ok = await applyOpsAuthed(
           [{ op: 'mark_done', id: state.currentDrawId, date: todayStr() }],
           `已记录完成「${item ? item.title : ''}」并进入冷却`
         );
@@ -1034,10 +1041,77 @@ import seedPool from '../../data/pool.json';
         }
       });
 
-      el.undoBtn.addEventListener('click', async () => {
-        if (state.mode !== 'local') return;
+      el.loginBtn.addEventListener('click', () => {
+        const opening = el.loginBar.classList.contains('hidden');
+        el.loginBar.classList.toggle('hidden', !opening);
+        el.loginError.textContent = '';
+        if (opening) el.loginInput.focus();
+      });
+      el.loginCancel.addEventListener('click', () => {
+        el.loginBar.classList.add('hidden');
+        el.loginError.textContent = '';
+      });
+      el.loginBar.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const candidate = el.loginInput.value.trim();
+        if (!candidate) {
+          el.loginError.textContent = '请输入口令';
+          return;
+        }
+        el.loginError.textContent = '';
+        el.loginSubmit.disabled = true;
+        el.loginSubmit.textContent = '验证中...';
         try {
-          const resp = await fetch(`${PULSE_BASE}/undo`, { method: 'POST' });
+          const resp = await fetch(`${PULSE_BASE}/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Pool-Token': candidate },
+            signal: AbortSignal.timeout(3000),
+          });
+          if (resp.status === 401) {
+            el.loginError.textContent = '口令不正确';
+            return;
+          }
+          if (resp.status === 403) {
+            el.loginError.textContent = '当前页面域名未在本地白名单内';
+            return;
+          }
+          const data = await resp.json();
+          if (!resp.ok || !data.ok) {
+            el.loginError.textContent = data.error || `验证失败 (HTTP ${resp.status})`;
+            return;
+          }
+          state.token = candidate;
+          state.authed = true;
+          state.pool = normalizePoolClient(data.pool);
+          state.canUndo = Boolean(data.canUndo);
+          try { localStorage.setItem(TOKEN_STORAGE_KEY, candidate); } catch (_) {}
+          el.loginInput.value = '';
+          el.loginBar.classList.add('hidden');
+          renderAll();
+          showToast('已解锁站长模式');
+        } catch (_) {
+          el.loginError.textContent = '未检测到本机 Pulse 服务（127.0.0.1:3600）';
+        } finally {
+          el.loginSubmit.disabled = false;
+          el.loginSubmit.textContent = '验证解锁';
+        }
+      });
+
+      el.logoutBtn.addEventListener('click', () => {
+        logoutToReadOnly('已退出站长模式');
+      });
+
+      el.undoBtn.addEventListener('click', async () => {
+        if (!state.authed) return;
+        try {
+          const resp = await fetch(`${PULSE_BASE}/undo`, {
+            method: 'POST',
+            headers: authHeaders(),
+          });
+          if (resp.status === 401 || resp.status === 403) {
+            logoutToReadOnly('登录状态已失效，请重新验证口令');
+            return;
+          }
           const data = await resp.json();
           if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
           state.pool = normalizePoolClient(data.pool);
@@ -1050,16 +1124,20 @@ import seedPool from '../../data/pool.json';
       });
 
       el.syncBtn.addEventListener('click', async () => {
-        if (state.mode !== 'local') return;
+        if (!state.authed) return;
         const pushToo = window.confirm('是否提交本地 pool.json 后一并推送到 GitHub 远端？\n点击「确定」：提交并推送；点击「取消」：仅做本地 Git 提交。');
         el.syncBtn.disabled = true;
         el.syncBtn.textContent = '同步中...';
         try {
           const resp = await fetch(`${PULSE_BASE}/sync-blog`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({ push: pushToo }),
           });
+          if (resp.status === 401 || resp.status === 403) {
+            logoutToReadOnly('登录状态已失效，请重新验证口令');
+            return;
+          }
           const data = await resp.json();
           if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
           const statusMsg = data.gitStatus === 'committed' ? '已提交到博客仓库' : '仓库已是最新';
@@ -1073,15 +1151,13 @@ import seedPool from '../../data/pool.json';
       });
 
       el.aiToggleBtn.addEventListener('click', () => {
+        if (!state.authed) return;
         state.aiPanelOpen = !state.aiPanelOpen;
-        el.aiPanel.classList.toggle('hidden', !state.aiPanelOpen);
-        el.mainCol.classList.toggle('xl:col-span-7', state.aiPanelOpen);
-        el.mainCol.classList.toggle('xl:col-span-12', !state.aiPanelOpen);
-        el.aiToggleBtn.textContent = state.aiPanelOpen ? '收起 AI 助手' : '打开 AI 助手';
-        el.aiToggleBtn.setAttribute('aria-expanded', String(state.aiPanelOpen));
+        updateAuthUI();
       });
 
       el.manualToggleBtn.addEventListener('click', () => {
+        if (!state.authed) return;
         if (el.manualForm.classList.contains('hidden')) {
           openManualForm(null);
         } else {
@@ -1093,6 +1169,7 @@ import seedPool from '../../data/pool.json';
       });
       el.manualForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!state.authed) return;
         const title = el.manualTitle.value.trim();
         if (!title) return;
         const payload = {
@@ -1108,18 +1185,14 @@ import seedPool from '../../data/pool.json';
         const ops = existingId
           ? [{ op: 'update', id: existingId, patch: payload }]
           : [{ op: 'add', item: payload }];
-        const ok = await applyOpsUnified(ops, existingId ? `已更新「${title}」` : `已新增「${title}」`);
+        const ok = await applyOpsAuthed(ops, existingId ? `已更新「${title}」` : `已新增「${title}」`);
         if (ok) el.manualForm.classList.add('hidden');
       });
 
       document.querySelectorAll('.ai-quick-prompt').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const text = btn.textContent.trim();
-          if (state.mode === 'local') {
-            sendAiMessage(text);
-          } else {
-            el.aiInput.value = text;
-          }
+          if (!state.authed) return;
+          sendAiMessage(btn.textContent.trim());
         });
       });
 
@@ -1139,7 +1212,13 @@ import seedPool from '../../data/pool.json';
 
       try {
         const savedChannel = localStorage.getItem(CHANNEL_STORAGE_KEY);
-        if (savedChannel) el.aiChannelSelect.value = savedChannel;
+        const validOptions = Array.from(el.aiChannelSelect.options).map((o) => o.value);
+        if (savedChannel && validOptions.includes(savedChannel)) {
+          el.aiChannelSelect.value = savedChannel;
+        } else {
+          el.aiChannelSelect.value = DEFAULT_CHANNEL_VALUE;
+          localStorage.setItem(CHANNEL_STORAGE_KEY, DEFAULT_CHANNEL_VALUE);
+        }
         el.aiAutoApply.checked = localStorage.getItem(AUTO_APPLY_STORAGE_KEY) === '1';
       } catch (_) {}
 
@@ -1150,29 +1229,38 @@ import seedPool from '../../data/pool.json';
         try { localStorage.setItem(AUTO_APPLY_STORAGE_KEY, el.aiAutoApply.checked ? '1' : '0'); } catch (_) {}
       });
 
-      async function probeLocalBridge() {
+      async function restoreSessionIfTokenSaved() {
         renderAll();
+        let savedToken = '';
         try {
-          const resp = await fetch(PULSE_BASE, { signal: AbortSignal.timeout(1500) });
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          savedToken = localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+        } catch (_) {}
+        if (!savedToken) return;
+
+        try {
+          const resp = await fetch(PULSE_BASE, {
+            headers: { 'X-Pool-Token': savedToken },
+            signal: AbortSignal.timeout(1500),
+          });
+          if (resp.status === 401) {
+            try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
+            return;
+          }
+          if (!resp.ok) return;
           const data = await resp.json();
           if (data && data.ok && data.pool) {
-            state.mode = 'local';
+            state.token = savedToken;
+            state.authed = true;
             state.pool = normalizePoolClient(data.pool);
             state.canUndo = Boolean(data.canUndo);
             renderAll();
-            return;
           }
-          throw new Error('Invalid bridge payload');
         } catch (_) {
-          state.mode = 'offline';
-          const offlinePool = loadOfflineStorage();
-          if (offlinePool) state.pool = offlinePool;
-          renderAll();
+          // Local bridge unreachable: remain cleanly in read-only mode
         }
       }
 
-      probeLocalBridge();
+      restoreSessionIfTokenSaved();
     })();
   </script>
 </BaseLayout>
