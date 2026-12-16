@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-16T12:50:00+08:00",
+  "items": [
+    {
+      "id": "shader-mini-demo",
+      "title": "写一个最小 Shader 视觉实验",
+      "how": "选一个具体效果（如边缘光或水面波纹），限定 45 分钟内只跑通最小可运行 Demo 并截图留档。",
+      "category": "技术",
+      "energy": "high",
+      "durationMin": 60,
+      "weight": 4,
+      "cooldownDays": 4,
+      "lastDoneAt": null,
+      "doneCount": 0,
+      "status": "active",
+      "createdAt": "2026-12-16"
+    },
+    {
+      "id": "blog-short-note",
+      "title": "整理一条近期观察写成短札",
+      "how": "挑一个最近记在脑子里的观点，只围绕一个具体问题写 400 到 800 字，不追求完整体系，写完直接入库。",
+      "category": "创作",
+      "energy": "medium",
+      "durationMin": 30,
+      "weight": 4,
+      "cooldownDays": 3,
+      "lastDoneAt": null,
+      "doneCount": 0,
+      "status": "active",
+      "createdAt": "2026-12-16"
+    },
+    {
+      "id": "indie-game-deconstruct",
+      "title": "拆解一款小体量独立游戏的核心循环",
+      "how": "打开一款收藏夹里的短流程独游试玩 30 分钟，用三句话记下它的核心机制、手感反馈和一处可借鉴的设计。",
+      "category": "探索",
+      "energy": "medium",
+      "durationMin": 45,
+      "weight": 3,
+      "cooldownDays": 4,
+      "lastDoneAt": null,
+      "doneCount": 0,
+      "status": "active",
+      "createdAt": "2026-12-16"
+    },
+    {
+      "id": "cleanup-screenshots-batch",
+      "title": "清理 20 张积压的桌面截图与临时文件",
+      "how": "按时间倒序挑 20 张旧截图：有用的拖进归档目录，过时的直接删掉，处理完这 20 张立刻停手。",
+      "category": "整理",
+      "energy": "low",
+      "durationMin": 15,
+      "weight": 3,
+      "cooldownDays": 2,
+      "lastDoneAt": null,
+      "doneCount": 0,
+      "status": "active",
+      "createdAt": "2026-12-16"
+    },
+    {
+      "id": "read-design-chapter",
+      "title": "精读一节技术或设计短篇并记三条要点",
+      "how": "打开最近在看的电子书或技术长文，只读一个章节，合上后凭记忆写出三条能马上用到的结论。",
+      "category": "探索",
+      "energy": "medium",
+      "durationMin": 20,
+      "weight": 3,
+      "cooldownDays": 3,
+      "lastDoneAt": null,
+      "doneCount": 0,
+      "status": "active",
+      "createdAt": "2026-12-16"
+    },
+    {
+      "id": "album-focused-listen",
+      "title": "关掉通知完整听半张专辑",
+      "how": "选一张还没仔细听过的原声或器乐专辑，手机倒扣，泡杯水纯听 20 分钟，听完只留一句听感。",
+      "category": "放松",
+      "energy": "low",
+      "durationMin": 20,
+      "weight": 2,
+      "cooldownDays": 3,
+      "lastDoneAt": null,
+      "doneCount": 0,
+      "status": "active",
+      "createdAt": "2026-12-16"
+    }
+  ]
+}

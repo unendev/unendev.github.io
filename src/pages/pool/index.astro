@@ -1,0 +1,1178 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import seedPool from '../../data/pool.json';
+---
+<!--
+  Constraint Brief (Workflow B):
+  - Hierarchy:
+    * Primary: 抽签台 (Draw Stage) with single primary CTA ("抽一件") and focused result card (做什么 + 怎么做).
+    * Secondary: 池子列表 (Pool Inventory) 2-column grid + AI 维护助手协同抽屉/侧栏 (7860/8300).
+    * Tertiary: Meta chips (分类/精力/时长/权重/冷却天数), connection badge, undo & blog sync controls.
+  - Tokens (existing blog system):
+    * Surfaces: #090d16 (canvas), #111827 (surface), #151f32 (card), #23304a (border)
+    * Text (max 3 shades): slate-100 (primary), slate-300 (body), slate-400 (muted)
+    * Accent: sky-400 / sky-500 (primary CTA & active pills), amber-300 (cooldown notice)
+-->
+<BaseLayout title="轮换池" description="想不起做什么的时候，按当下精力与时长抽一件直接开始，配合本地 AI 协同维护。">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+    <!-- Top Header -->
+    <header class="mb-8 pb-6 border-b border-[#23304a]/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">轮换池</h1>
+          <span
+            id="pool-conn-badge"
+            class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-mono border border-[#23304a] bg-[#111827] text-slate-400"
+          >
+            <span id="pool-conn-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+            <span id="pool-conn-text">正在检测本地桥接</span>
+          </span>
+        </div>
+        <p class="text-sm text-slate-400 mt-2">
+          想不起做什么的时候，按当下精力抽一件直接开始。
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="pool-undo-btn"
+          type="button"
+          class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 transition-colors"
+        >
+          撤销上次修改
+        </button>
+        <button
+          id="pool-sync-btn"
+          type="button"
+          class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 transition-colors"
+        >
+          同步博客
+        </button>
+        <button
+          id="pool-ai-toggle-btn"
+          type="button"
+          aria-expanded="true"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition-colors"
+        >
+          收起 AI 助手
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Notice Bar -->
+    <div id="pool-toast" class="hidden mb-6 px-4 py-2.5 rounded-lg border border-[#23304a] bg-[#111827] text-xs text-slate-300"></div>
+
+    <!-- Main Workspace Grid -->
+    <div id="pool-workspace-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+      <!-- Left Column: Draw Stage + Inventory -->
+      <div id="pool-main-col" class="xl:col-span-7 space-y-8 min-w-0">
+        <!-- Primary Feature: Draw Stage -->
+        <section aria-label="抽签台" class="rounded-2xl border border-[#23304a] bg-[#111827]/90 p-5 sm:p-7 shadow-lg shadow-black/20">
+          <div class="flex flex-col gap-4 pb-5 border-b border-[#23304a]/70">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-4">
+                <div class="flex items-center gap-1.5" role="group" aria-label="精力筛选">
+                  <span class="text-xs text-slate-400 mr-1">精力</span>
+                  <button type="button" data-filter-energy="all" class="filter-pill-energy px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/40">不限</button>
+                  <button type="button" data-filter-energy="low" class="filter-pill-energy px-2.5 py-1 rounded-md text-xs font-medium bg-[#151f32] text-slate-300 border border-[#23304a] hover:border-slate-500">低精力</button>
+                  <button type="button" data-filter-energy="medium" class="filter-pill-energy px-2.5 py-1 rounded-md text-xs font-medium bg-[#151f32] text-slate-300 border border-[#23304a] hover:border-slate-500">中精力</button>
+                  <button type="button" data-filter-energy="high" class="filter-pill-energy px-2.5 py-1 rounded-md text-xs font-medium bg-[#151f32] text-slate-300 border border-[#23304a] hover:border-slate-500">高精力</button>
+                </div>
+
+                <div class="flex items-center gap-1.5" role="group" aria-label="时长筛选">
+                  <span class="text-xs text-slate-400 mr-1">时长</span>
+                  <button type="button" data-filter-duration="all" class="filter-pill-duration px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/40">不限</button>
+                  <button type="button" data-filter-duration="20" class="filter-pill-duration px-2.5 py-1 rounded-md text-xs font-medium bg-[#151f32] text-slate-300 border border-[#23304a] hover:border-slate-500">20分钟内</button>
+                  <button type="button" data-filter-duration="45" class="filter-pill-duration px-2.5 py-1 rounded-md text-xs font-medium bg-[#151f32] text-slate-300 border border-[#23304a] hover:border-slate-500">45分钟内</button>
+                  <button type="button" data-filter-duration="90" class="filter-pill-duration px-2.5 py-1 rounded-md text-xs font-medium bg-[#151f32] text-slate-300 border border-[#23304a] hover:border-slate-500">90分钟内</button>
+                </div>
+              </div>
+
+              <button
+                id="pool-draw-btn"
+                type="button"
+                class="shrink-0 px-5 py-2 rounded-lg text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors shadow-sm"
+              >
+                抽一件
+              </button>
+            </div>
+          </div>
+
+          <!-- Draw Result Empty State -->
+          <div id="draw-empty-state" class="pt-6 pb-2 text-sm text-slate-400 leading-relaxed">
+            选好当下精力与空闲时长，点击「抽一件」；有新想法时直接丢给 AI 助手放进池子。
+          </div>
+
+          <!-- Draw Result Active Card -->
+          <div id="draw-result-card" class="hidden pt-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="draw-result-meta" class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400"></div>
+              <span id="draw-cooldown-note" class="hidden text-xs font-mono text-amber-300"></span>
+            </div>
+
+            <div>
+              <h2 id="draw-result-title" class="text-xl sm:text-2xl font-serif font-semibold text-slate-100 leading-snug"></h2>
+              <p id="draw-result-how" class="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed max-w-prose whitespace-pre-line"></p>
+            </div>
+
+            <div class="pt-3 flex flex-wrap items-center gap-3">
+              <button
+                id="draw-done-btn"
+                type="button"
+                class="px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition-colors"
+              >
+                记一次完成
+              </button>
+              <button
+                id="draw-reroll-btn"
+                type="button"
+                class="px-3.5 py-2 rounded-lg text-xs font-medium border border-[#23304a] bg-[#151f32] text-slate-300 hover:text-slate-100 hover:border-slate-500 transition-colors"
+              >
+                换一个
+              </button>
+              <button
+                id="draw-dismiss-btn"
+                type="button"
+                class="px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-slate-200 transition-colors"
+              >
+                先放着
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Secondary Feature: Pool Inventory -->
+        <section aria-label="池子清单" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 class="text-base font-semibold text-slate-100">池中全部事项</h2>
+              <span id="pool-stats-summary" class="text-xs font-mono text-slate-400"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center rounded-lg border border-[#23304a] bg-[#111827] p-0.5 text-xs">
+                <button type="button" data-view-filter="all" class="view-filter-btn px-2.5 py-1 rounded-md bg-[#151f32] text-slate-100">全部</button>
+                <button type="button" data-view-filter="ready" class="view-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200">可抽</button>
+                <button type="button" data-view-filter="cooldown" class="view-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200">冷却中</button>
+                <button type="button" data-view-filter="paused" class="view-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200">已暂停</button>
+              </div>
+              <button
+                id="pool-manual-toggle-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 transition-colors"
+              >
+                + 手动新增
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline Manual Add / Edit Form -->
+          <form id="pool-manual-form" class="hidden rounded-xl border border-[#23304a] bg-[#111827] p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 id="manual-form-heading" class="text-sm font-semibold text-slate-100">新增事项</h3>
+              <button id="manual-form-cancel-btn" type="button" class="text-xs text-slate-400 hover:text-slate-200">取消</button>
+            </div>
+            <input type="hidden" id="manual-item-id" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <label for="manual-title" class="block text-xs text-slate-400 mb-1">做什么（标题）</label>
+                <input id="manual-title" type="text" required placeholder="例如：写一个最小 Shader 视觉实验" class="w-full px-3 py-2 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 focus:outline-none focus:border-sky-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="manual-how" class="block text-xs text-slate-400 mb-1">怎么做（具体第一步）</label>
+                <textarea id="manual-how" rows="2" placeholder="写明打开就能做的第一步动作" class="w-full px-3 py-2 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 focus:outline-none focus:border-sky-500"></textarea>
+              </div>
+              <div>
+                <label for="manual-category" class="block text-xs text-slate-400 mb-1">分类</label>
+                <input id="manual-category" type="text" value="探索" placeholder="技术 / 创作 / 探索 / 整理 / 放松" class="w-full px-3 py-2 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 focus:outline-none focus:border-sky-500" />
+              </div>
+              <div>
+                <label for="manual-energy" class="block text-xs text-slate-400 mb-1">精力要求</label>
+                <select id="manual-energy" class="w-full px-3 py-2 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 focus:outline-none focus:border-sky-500">
+                  <option value="low">低精力</option>
+                  <option value="medium" selected>中精力</option>
+                  <option value="high">高精力</option>
+                </select>
+              </div>
+              <div>
+                <label for="manual-duration" class="block text-xs text-slate-400 mb-1">预计时长（分钟）</label>
+                <input id="manual-duration" type="number" min="5" max="480" value="30" class="w-full px-3 py-2 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 focus:outline-none focus:border-sky-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="manual-weight" class="block text-xs text-slate-400 mb-1">权重 (1-5)</label>
+                  <input id="manual-weight" type="number" min="1" max="5" value="3" class="w-full px-3 py-2 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 focus:outline-none focus:border-sky-500" />
+                </div>
+                <div>
+                  <label for="manual-cooldown" class="block text-xs text-slate-400 mb-1">冷却（天）</label>
+                  <input id="manual-cooldown" type="number" min="0" max="60" value="3" class="w-full px-3 py-2 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 focus:outline-none focus:border-sky-500" />
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="submit" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors">
+                保存条目
+              </button>
+            </div>
+          </form>
+
+          <!-- Empty Inventory State -->
+          <div id="pool-inventory-empty" class="hidden rounded-xl border border-dashed border-[#23304a] bg-[#111827]/40 p-8 text-center text-sm text-slate-400">
+            当前筛选条件下没有事项。
+          </div>
+
+          <!-- Inventory Card Grid -->
+          <div id="pool-inventory-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: AI Co-Editor Panel -->
+      <aside id="pool-ai-panel" aria-label="AI 维护助手" class="xl:col-span-5 rounded-2xl border border-[#23304a] bg-[#111827]/95 flex flex-col overflow-hidden xl:sticky xl:top-20 max-h-[82vh]">
+        <div class="px-5 py-4 border-b border-[#23304a] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-slate-100">AI 维护助手</h2>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="ai-auto-apply" type="checkbox" class="rounded border-[#23304a] bg-[#090d16] text-sky-500 focus:ring-0" />
+              <span>自动应用</span>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="ai-channel-select" class="text-xs text-slate-400 shrink-0">通道</label>
+            <select id="ai-channel-select" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-[#090d16] border border-[#23304a] text-slate-200 focus:outline-none focus:border-sky-500">
+              <option value="7860|gemini-3.5-flash-lite|low">7860 · 轻模型低思考 (gemini-3.5-flash-lite)</option>
+              <option value="7860|gemini-4-hydrogen|low">7860 · Hydrogen 低思考 (gemini-4-hydrogen)</option>
+              <option value="8300|gemini-4-hydrogen|">8300 · Hydrogen (gemini-4-hydrogen)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Offline Notice inside AI Panel -->
+        <div id="ai-offline-banner" class="hidden px-5 py-3 bg-[#151f32] border-b border-[#23304a] text-xs text-slate-400 leading-relaxed">
+          未检测到本机 Pulse 桥接服务（127.0.0.1:3600），当前为离线浏览与本地抽签模式。在电脑上启动 Pulse Monitor 后刷新页面即可恢复 AI 对话维护。
+        </div>
+
+        <!-- Quick Suggestions + Chat Stream -->
+        <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-5 space-y-4 min-h-[260px]">
+          <div id="ai-empty-prompts" class="space-y-3">
+            <p class="text-xs text-slate-400 leading-relaxed">
+              直接用大白话告诉 AI 你想放什么进去、想改哪条做法，或者让它按当前状态帮你挑一件。
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="ai-quick-prompt px-2.5 py-1.5 rounded-lg text-xs border border-[#23304a] bg-[#151f32] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 text-left">
+                帮我加一件碎片时间能做的事
+              </button>
+              <button type="button" class="ai-quick-prompt px-2.5 py-1.5 rounded-lg text-xs border border-[#23304a] bg-[#151f32] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 text-left">
+                按低精力帮我挑一件并说明第一步
+              </button>
+              <button type="button" class="ai-quick-prompt px-2.5 py-1.5 rounded-lg text-xs border border-[#23304a] bg-[#151f32] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 text-left">
+                把所有条目的“怎么做”再写具体一点
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Input Area -->
+        <form id="ai-chat-form" class="p-4 border-t border-[#23304a] bg-[#0d131f] space-y-2.5">
+          <textarea
+            id="ai-chat-input"
+            rows="2"
+            placeholder="例如：把练琴加进池子，低精力 20 分钟；或者把某条的做法替换掉（Enter 发送，Shift+Enter 换行）"
+            class="w-full px-3 py-2 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-500 resize-none"
+          ></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span id="ai-status-text" class="text-xs font-mono text-slate-400"></span>
+            <div class="flex items-center gap-2">
+              <button
+                id="ai-retry-btn"
+                type="button"
+                class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#151f32] text-slate-300 hover:text-slate-100"
+              >
+                重试
+              </button>
+              <button
+                id="ai-send-btn"
+                type="submit"
+                class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                发送
+              </button>
+            </div>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <script type="application/json" id="pool-seed-data" set:html={JSON.stringify(seedPool)}></script>
+
+  <script is:inline>
+    (function () {
+      const PULSE_BASE = 'http://127.0.0.1:3600/api/pool';
+      const STORAGE_KEY = 'unendev_pool_v1';
+      const CHANNEL_STORAGE_KEY = 'unendev_pool_ai_channel';
+      const AUTO_APPLY_STORAGE_KEY = 'unendev_pool_auto_apply';
+
+      const ENERGY_LABEL = { low: '低精力', medium: '中精力', high: '高精力' };
+      const ENERGY_ORDER = { low: 1, medium: 2, high: 3 };
+
+      const seedEl = document.getElementById('pool-seed-data');
+      let seedData = { version: 1, updatedAt: '', items: [] };
+      try {
+        seedData = JSON.parse(seedEl ? seedEl.textContent : '{}');
+      } catch (_) {}
+
+      const state = {
+        mode: 'probing', // 'local' | 'offline' | 'probing'
+        pool: normalizePoolClient(seedData),
+        canUndo: false,
+        energyFilter: 'all',
+        durationFilter: 'all',
+        viewFilter: 'all',
+        currentDrawId: null,
+        currentDrawFallbackNote: '',
+        aiPanelOpen: true,
+        aiBusy: false,
+        history: [],
+        lastUserMessage: '',
+      };
+
+      const el = {
+        connBadge: document.getElementById('pool-conn-badge'),
+        connDot: document.getElementById('pool-conn-dot'),
+        connText: document.getElementById('pool-conn-text'),
+        undoBtn: document.getElementById('pool-undo-btn'),
+        syncBtn: document.getElementById('pool-sync-btn'),
+        aiToggleBtn: document.getElementById('pool-ai-toggle-btn'),
+        toast: document.getElementById('pool-toast'),
+        workspaceGrid: document.getElementById('pool-workspace-grid'),
+        mainCol: document.getElementById('pool-main-col'),
+        aiPanel: document.getElementById('pool-ai-panel'),
+        drawBtn: document.getElementById('pool-draw-btn'),
+        drawEmpty: document.getElementById('draw-empty-state'),
+        drawCard: document.getElementById('draw-result-card'),
+        drawMeta: document.getElementById('draw-result-meta'),
+        drawCooldownNote: document.getElementById('draw-cooldown-note'),
+        drawTitle: document.getElementById('draw-result-title'),
+        drawHow: document.getElementById('draw-result-how'),
+        drawDoneBtn: document.getElementById('draw-done-btn'),
+        drawRerollBtn: document.getElementById('draw-reroll-btn'),
+        drawDismissBtn: document.getElementById('draw-dismiss-btn'),
+        statsSummary: document.getElementById('pool-stats-summary'),
+        inventoryGrid: document.getElementById('pool-inventory-grid'),
+        inventoryEmpty: document.getElementById('pool-inventory-empty'),
+        manualToggleBtn: document.getElementById('pool-manual-toggle-btn'),
+        manualForm: document.getElementById('pool-manual-form'),
+        manualHeading: document.getElementById('manual-form-heading'),
+        manualCancelBtn: document.getElementById('manual-form-cancel-btn'),
+        manualId: document.getElementById('manual-item-id'),
+        manualTitle: document.getElementById('manual-title'),
+        manualHow: document.getElementById('manual-how'),
+        manualCategory: document.getElementById('manual-category'),
+        manualEnergy: document.getElementById('manual-energy'),
+        manualDuration: document.getElementById('manual-duration'),
+        manualWeight: document.getElementById('manual-weight'),
+        manualCooldown: document.getElementById('manual-cooldown'),
+        aiAutoApply: document.getElementById('ai-auto-apply'),
+        aiChannelSelect: document.getElementById('ai-channel-select'),
+        aiOfflineBanner: document.getElementById('ai-offline-banner'),
+        aiMessages: document.getElementById('ai-chat-messages'),
+        aiEmptyPrompts: document.getElementById('ai-empty-prompts'),
+        aiForm: document.getElementById('ai-chat-form'),
+        aiInput: document.getElementById('ai-chat-input'),
+        aiStatusText: document.getElementById('ai-status-text'),
+        aiRetryBtn: document.getElementById('ai-retry-btn'),
+        aiSendBtn: document.getElementById('ai-send-btn'),
+      };
+
+      function todayStr() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function normalizePoolClient(raw) {
+        const items = Array.isArray(raw && raw.items) ? raw.items : [];
+        return {
+          version: Number(raw && raw.version) || 1,
+          updatedAt: (raw && raw.updatedAt) || '',
+          items: items.map((it) => ({
+            id: String(it.id || ''),
+            title: String(it.title || ''),
+            how: String(it.how || ''),
+            category: String(it.category || '探索'),
+            energy: ENERGY_LABEL[it.energy] ? it.energy : 'medium',
+            durationMin: Number(it.durationMin) || 30,
+            weight: Math.max(1, Math.min(5, Number(it.weight) || 3)),
+            cooldownDays: Math.max(0, Number(it.cooldownDays ?? 3)),
+            lastDoneAt: it.lastDoneAt || null,
+            doneCount: Number(it.doneCount) || 0,
+            status: it.status === 'paused' ? 'paused' : 'active',
+            createdAt: it.createdAt || todayStr(),
+          })),
+        };
+      }
+
+      function daysSince(dateStr) {
+        if (!dateStr) return null;
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+        if (!m) return null;
+        const then = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return Math.floor((today.getTime() - then.getTime()) / 86400000);
+      }
+
+      function getCooldownRemaining(item) {
+        if (item.status === 'paused') return 0;
+        if (!item.lastDoneAt || !item.cooldownDays) return 0;
+        const diff = daysSince(item.lastDoneAt);
+        if (diff === null || diff < 0) return 0;
+        return Math.max(0, item.cooldownDays - diff);
+      }
+
+      function isReady(item) {
+        return item.status !== 'paused' && getCooldownRemaining(item) === 0;
+      }
+
+      function showToast(msg, tone) {
+        if (!el.toast) return;
+        el.toast.textContent = msg;
+        el.toast.classList.remove('hidden', 'border-sky-500/40', 'text-sky-200', 'border-amber-500/40', 'text-amber-200');
+        if (tone === 'warn') {
+          el.toast.classList.add('border-amber-500/40', 'text-amber-200');
+        } else {
+          el.toast.classList.add('border-sky-500/40', 'text-sky-200');
+        }
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.toast.classList.add('hidden');
+        }, 4000);
+      }
+
+      function createEl(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function saveOfflineStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.pool));
+        } catch (_) {}
+      }
+
+      function loadOfflineStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            return normalizePoolClient(parsed);
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function updateConnectionUI() {
+        if (state.mode === 'local') {
+          el.connDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          el.connText.textContent = '本地已连接';
+          el.syncBtn.classList.remove('hidden');
+          el.undoBtn.classList.toggle('hidden', !state.canUndo);
+          el.aiOfflineBanner.classList.add('hidden');
+          el.aiInput.disabled = false;
+          el.aiSendBtn.disabled = false;
+        } else if (state.mode === 'offline') {
+          el.connDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+          el.connText.textContent = '离线浏览模式';
+          el.syncBtn.classList.add('hidden');
+          el.undoBtn.classList.add('hidden');
+          el.aiOfflineBanner.classList.remove('hidden');
+          el.aiInput.disabled = true;
+          el.aiSendBtn.disabled = true;
+        }
+      }
+
+      function renderFilterPills() {
+        document.querySelectorAll('.filter-pill-energy').forEach((btn) => {
+          const active = btn.getAttribute('data-filter-energy') === state.energyFilter;
+          btn.className = active
+            ? 'filter-pill-energy px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/40'
+            : 'filter-pill-energy px-2.5 py-1 rounded-md text-xs font-medium bg-[#151f32] text-slate-300 border border-[#23304a] hover:border-slate-500';
+        });
+        document.querySelectorAll('.filter-pill-duration').forEach((btn) => {
+          const active = btn.getAttribute('data-filter-duration') === state.durationFilter;
+          btn.className = active
+            ? 'filter-pill-duration px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/40'
+            : 'filter-pill-duration px-2.5 py-1 rounded-md text-xs font-medium bg-[#151f32] text-slate-300 border border-[#23304a] hover:border-slate-500';
+        });
+        document.querySelectorAll('.view-filter-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-view-filter') === state.viewFilter;
+          btn.className = active
+            ? 'view-filter-btn px-2.5 py-1 rounded-md bg-[#151f32] text-slate-100'
+            : 'view-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200';
+        });
+      }
+
+      function renderDrawStage() {
+        const item = state.pool.items.find((it) => it.id === state.currentDrawId);
+        if (!item) {
+          state.currentDrawId = null;
+          el.drawEmpty.classList.remove('hidden');
+          el.drawCard.classList.add('hidden');
+          return;
+        }
+        el.drawEmpty.classList.add('hidden');
+        el.drawCard.classList.remove('hidden');
+
+        el.drawMeta.textContent = '';
+        [
+          item.category,
+          ENERGY_LABEL[item.energy] || '中精力',
+          `${item.durationMin} 分钟`,
+          `权重 ${item.weight}`,
+          `冷却 ${item.cooldownDays} 天`,
+        ].forEach((tagText) => {
+          el.drawMeta.appendChild(
+            createEl('span', 'px-2 py-0.5 rounded bg-[#151f32] border border-[#23304a] text-slate-300', tagText)
+          );
+        });
+
+        if (state.currentDrawFallbackNote) {
+          el.drawCooldownNote.textContent = state.currentDrawFallbackNote;
+          el.drawCooldownNote.classList.remove('hidden');
+        } else {
+          el.drawCooldownNote.classList.add('hidden');
+        }
+
+        el.drawTitle.textContent = item.title;
+        el.drawHow.textContent = item.how || '暂未填写具体做法，可以直接在右侧让 AI 帮你补全第一步。';
+      }
+
+      function renderInventory() {
+        const items = state.pool.items;
+        const readyCount = items.filter((it) => isReady(it)).length;
+        const coolingCount = items.filter((it) => it.status !== 'paused' && getCooldownRemaining(it) > 0).length;
+        el.statsSummary.textContent = `共 ${items.length} 项 · 可抽 ${readyCount} 项 · 冷却 ${coolingCount} 项`;
+
+        const filtered = items.filter((it) => {
+          if (state.viewFilter === 'ready') return isReady(it);
+          if (state.viewFilter === 'cooldown') return it.status !== 'paused' && getCooldownRemaining(it) > 0;
+          if (state.viewFilter === 'paused') return it.status === 'paused';
+          return true;
+        });
+
+        el.inventoryGrid.textContent = '';
+        if (filtered.length === 0) {
+          el.inventoryEmpty.classList.remove('hidden');
+          return;
+        }
+        el.inventoryEmpty.classList.add('hidden');
+
+        filtered.forEach((item) => {
+          const remain = getCooldownRemaining(item);
+          const paused = item.status === 'paused';
+          const isCurrent = item.id === state.currentDrawId;
+
+          const card = createEl(
+            'article',
+            `rounded-xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+              isCurrent
+                ? 'border-sky-500/60 bg-[#151f32]'
+                : paused || remain > 0
+                  ? 'border-[#23304a]/60 bg-[#111827]/60 opacity-80'
+                  : 'border-[#23304a] bg-[#111827]/90 hover:border-sky-500/30'
+            }`
+          );
+
+          const top = createEl('div', 'space-y-2');
+          const headerRow = createEl('div', 'flex items-start justify-between gap-2');
+          const titleEl = createEl('h3', 'text-sm font-semibold text-slate-100 leading-snug', item.title);
+          let statusText = '可抽';
+          let statusCls = 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30';
+          if (paused) {
+            statusText = '已暂停';
+            statusCls = 'text-slate-400 bg-slate-800/80 border-[#23304a]';
+          } else if (remain > 0) {
+            statusText = `冷却余 ${remain} 天`;
+            statusCls = 'text-amber-300 bg-amber-500/10 border-amber-500/30';
+          }
+          const statusBadge = createEl('span', `shrink-0 px-2 py-0.5 rounded text-[11px] font-mono border ${statusCls}`, statusText);
+          headerRow.appendChild(titleEl);
+          headerRow.appendChild(statusBadge);
+
+          const howEl = createEl('p', 'text-xs text-slate-300 leading-relaxed line-clamp-3', item.how || '未填写做法');
+          top.appendChild(headerRow);
+          top.appendChild(howEl);
+
+          const bottom = createEl('div', 'pt-3 border-t border-[#23304a]/60 flex flex-wrap items-center justify-between gap-2');
+          const metaText = `${item.category} · ${ENERGY_LABEL[item.energy] || '中精力'} · ${item.durationMin}m · 权${item.weight} · 完${item.doneCount}次`;
+          const metaEl = createEl('span', 'text-[11px] font-mono text-slate-400', metaText);
+
+          const actions = createEl('div', 'flex items-center gap-2 text-xs');
+          const pickBtn = createEl('button', 'text-sky-300 hover:text-sky-200', '抽中它');
+          pickBtn.type = 'button';
+          pickBtn.addEventListener('click', () => {
+            state.currentDrawId = item.id;
+            state.currentDrawFallbackNote = remain > 0 ? `手动置入（冷却余 ${remain} 天）` : '';
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+
+          const doneBtn = createEl('button', 'text-slate-300 hover:text-slate-100', '打卡');
+          doneBtn.type = 'button';
+          doneBtn.addEventListener('click', () => applyOpsUnified([{ op: 'mark_done', id: item.id, date: todayStr() }], `已记录「${item.title}」完成`));
+
+          const editBtn = createEl('button', 'text-slate-400 hover:text-slate-200', '编辑');
+          editBtn.type = 'button';
+          editBtn.addEventListener('click', () => openManualForm(item));
+
+          const delBtn = createEl('button', 'text-slate-500 hover:text-rose-300', '删除');
+          delBtn.type = 'button';
+          delBtn.addEventListener('click', () => {
+            if (window.confirm(`确定从池中移除「${item.title}」？`)) {
+              applyOpsUnified([{ op: 'delete', id: item.id }], `已移除「${item.title}」`);
+            }
+          });
+
+          actions.appendChild(pickBtn);
+          actions.appendChild(doneBtn);
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          bottom.appendChild(metaEl);
+          bottom.appendChild(actions);
+
+          card.appendChild(top);
+          card.appendChild(bottom);
+          el.inventoryGrid.appendChild(card);
+        });
+      }
+
+      function renderAll() {
+        updateConnectionUI();
+        renderFilterPills();
+        renderDrawStage();
+        renderInventory();
+      }
+
+      function computeItemScore(item) {
+        let score = Math.max(1, item.weight);
+        if (!item.lastDoneAt) {
+          score += 2.0;
+        } else {
+          const days = daysSince(item.lastDoneAt);
+          if (days !== null && days > 0) {
+            score += Math.min(3.5, days * 0.35);
+          }
+        }
+        return score;
+      }
+
+      function weightedPick(candidates) {
+        const total = candidates.reduce((sum, it) => sum + computeItemScore(it), 0);
+        let r = Math.random() * total;
+        for (const it of candidates) {
+          r -= computeItemScore(it);
+          if (r <= 0) return it;
+        }
+        return candidates[candidates.length - 1];
+      }
+
+      function drawNextItem(excludeCurrent) {
+        const activeItems = state.pool.items.filter((it) => it.status !== 'paused');
+        if (activeItems.length === 0) {
+          showToast('池子里还没有可抽的活跃事项，先加一条吧。', 'warn');
+          return;
+        }
+
+        const matchesCondition = (it) => {
+          if (state.energyFilter !== 'all') {
+            if (ENERGY_ORDER[it.energy] > ENERGY_ORDER[state.energyFilter]) return false;
+          }
+          if (state.durationFilter !== 'all') {
+            if (it.durationMin > Number(state.durationFilter)) return false;
+          }
+          return true;
+        };
+
+        let pool = activeItems.filter((it) => isReady(it) && matchesCondition(it));
+        let note = '';
+
+        if (excludeCurrent && pool.length > 1) {
+          pool = pool.filter((it) => it.id !== state.currentDrawId);
+        }
+
+        if (pool.length === 0) {
+          // Relax cooldown before relaxing conditions
+          pool = activeItems.filter((it) => matchesCondition(it));
+          if (excludeCurrent && pool.length > 1) {
+            pool = pool.filter((it) => it.id !== state.currentDrawId);
+          }
+          if (pool.length > 0) {
+            note = '符合条件的可抽项都在冷却中，已从冷却项中兜底抽取';
+          }
+        }
+
+        if (pool.length === 0) {
+          pool = activeItems.filter((it) => isReady(it));
+          if (excludeCurrent && pool.length > 1) {
+            pool = pool.filter((it) => it.id !== state.currentDrawId);
+          }
+          if (pool.length > 0) {
+            note = '当前筛选条件过窄，已放宽条件抽取';
+          }
+        }
+
+        if (pool.length === 0) {
+          pool = activeItems;
+          note = '所有活跃项都在冷却中，已全池抽取';
+        }
+
+        const chosen = weightedPick(pool);
+        state.currentDrawId = chosen.id;
+        const remain = getCooldownRemaining(chosen);
+        state.currentDrawFallbackNote = note || (remain > 0 ? `冷却余 ${remain} 天` : '');
+        renderAll();
+      }
+
+      function applyOpsLocallyOffline(ops) {
+        const items = state.pool.items.map((it) => ({ ...it }));
+        for (const opEntry of ops) {
+          if (!opEntry || typeof opEntry !== 'object') continue;
+          const op = String(opEntry.op || '').toLowerCase();
+          if (op === 'add') {
+            const raw = opEntry.item || opEntry;
+            if (!raw.title) continue;
+            const id = raw.id || `item-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+            items.push({
+              id,
+              title: String(raw.title).trim(),
+              how: String(raw.how || '').trim(),
+              category: String(raw.category || '探索').trim(),
+              energy: ENERGY_LABEL[raw.energy] ? raw.energy : 'medium',
+              durationMin: Number(raw.durationMin) || 30,
+              weight: Math.max(1, Math.min(5, Number(raw.weight) || 3)),
+              cooldownDays: Math.max(0, Number(raw.cooldownDays ?? 3)),
+              lastDoneAt: null,
+              doneCount: 0,
+              status: 'active',
+              createdAt: todayStr(),
+            });
+          } else if (op === 'update') {
+            const idx = items.findIndex((it) => it.id === opEntry.id);
+            if (idx !== -1 && opEntry.patch) {
+              items[idx] = { ...items[idx], ...opEntry.patch };
+            }
+          } else if (op === 'mark_done') {
+            const idx = items.findIndex((it) => it.id === opEntry.id);
+            if (idx !== -1) {
+              items[idx] = {
+                ...items[idx],
+                lastDoneAt: opEntry.date || todayStr(),
+                doneCount: (items[idx].doneCount || 0) + 1,
+              };
+            }
+          } else if (op === 'delete') {
+            const idx = items.findIndex((it) => it.id === opEntry.id);
+            if (idx !== -1) items.splice(idx, 1);
+          }
+        }
+        state.pool = normalizePoolClient({ ...state.pool, items });
+        saveOfflineStorage();
+      }
+
+      async function applyOpsUnified(ops, toastMsg) {
+        if (!Array.isArray(ops) || ops.length === 0) return false;
+        if (state.mode === 'local') {
+          try {
+            const resp = await fetch(`${PULSE_BASE}/apply`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ops }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+            state.pool = normalizePoolClient(data.pool);
+            state.canUndo = Boolean(data.canUndo);
+            renderAll();
+            if (toastMsg) showToast(toastMsg);
+            return true;
+          } catch (err) {
+            showToast(`应用变更失败：${err.message}`, 'warn');
+            return false;
+          }
+        } else {
+          applyOpsLocallyOffline(ops);
+          renderAll();
+          if (toastMsg) showToast(`${toastMsg}（暂存于当前浏览器）`);
+          return true;
+        }
+      }
+
+      function openManualForm(item) {
+        el.manualForm.classList.remove('hidden');
+        if (item) {
+          el.manualHeading.textContent = '编辑事项';
+          el.manualId.value = item.id;
+          el.manualTitle.value = item.title;
+          el.manualHow.value = item.how;
+          el.manualCategory.value = item.category;
+          el.manualEnergy.value = item.energy;
+          el.manualDuration.value = String(item.durationMin);
+          el.manualWeight.value = String(item.weight);
+          el.manualCooldown.value = String(item.cooldownDays);
+        } else {
+          el.manualHeading.textContent = '新增事项';
+          el.manualId.value = '';
+          el.manualTitle.value = '';
+          el.manualHow.value = '';
+          el.manualCategory.value = '探索';
+          el.manualEnergy.value = 'medium';
+          el.manualDuration.value = '30';
+          el.manualWeight.value = '3';
+          el.manualCooldown.value = '3';
+        }
+        el.manualTitle.focus();
+      }
+
+      function appendChatBubble(role, text, extra) {
+        if (el.aiEmptyPrompts) el.aiEmptyPrompts.classList.add('hidden');
+        const wrapper = createEl('div', role === 'user' ? 'flex justify-end' : 'flex justify-start');
+        const bubble = createEl(
+          'div',
+          role === 'user'
+            ? 'max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm bg-sky-500/15 border border-sky-500/30 text-slate-100 whitespace-pre-wrap'
+            : 'w-full rounded-xl px-3.5 py-3 text-sm bg-[#151f32] border border-[#23304a] text-slate-200 space-y-2.5'
+        );
+
+        const body = createEl('p', 'leading-relaxed whitespace-pre-wrap', text);
+        bubble.appendChild(body);
+
+        if (extra && role === 'assistant') {
+          if (extra.meta) {
+            const metaLine = createEl(
+              'div',
+              'text-[11px] font-mono text-slate-400',
+              `${extra.meta.channel} · ${extra.meta.model} · ${(extra.meta.latencyMs / 1000).toFixed(1)}s${extra.meta.retried ? ' · 已重连' : ''}${extra.meta.fallback ? ' · 已切备路' : ''}`
+            );
+            bubble.appendChild(metaLine);
+          }
+
+          if (Array.isArray(extra.preview) && extra.preview.length > 0) {
+            const box = createEl('div', 'rounded-lg border border-[#23304a] bg-[#0d131f] p-3 space-y-2');
+            const list = createEl('ul', 'space-y-1 text-xs text-slate-300');
+            extra.preview.forEach((p) => {
+              const li = createEl('li', 'flex items-start gap-2');
+              const tagCls =
+                p.op === 'add'
+                  ? 'text-emerald-300'
+                  : p.op === 'delete'
+                    ? 'text-rose-300'
+                    : 'text-sky-300';
+              li.appendChild(createEl('span', `font-mono shrink-0 ${tagCls}`, `[${p.label}]`));
+              li.appendChild(createEl('span', '', p.summary));
+              list.appendChild(li);
+            });
+            box.appendChild(list);
+
+            const btnRow = createEl('div', 'pt-1 flex flex-wrap items-center gap-2');
+            if (extra.autoApplied) {
+              btnRow.appendChild(createEl('span', 'text-xs font-mono text-emerald-300', '已自动写入本地池子'));
+            } else {
+              const applyBtn = createEl(
+                'button',
+                'px-3 py-1 rounded-md text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors',
+                '应用变更'
+              );
+              applyBtn.type = 'button';
+              applyBtn.addEventListener('click', async () => {
+                applyBtn.disabled = true;
+                const ok = await applyOpsUnified(extra.ops, '已应用 AI 变更');
+                if (ok) {
+                  applyBtn.textContent = '已应用';
+                  applyBtn.className = 'px-3 py-1 rounded-md text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                } else {
+                  applyBtn.disabled = false;
+                }
+              });
+              btnRow.appendChild(applyBtn);
+            }
+            box.appendChild(btnRow);
+            bubble.appendChild(box);
+          }
+
+          if (extra.pickId) {
+            const pickBtn = createEl(
+              'button',
+              'px-3 py-1 rounded-md text-xs font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20',
+              '定位到抽签台'
+            );
+            pickBtn.type = 'button';
+            pickBtn.addEventListener('click', () => {
+              state.currentDrawId = extra.pickId;
+              state.currentDrawFallbackNote = 'AI 推荐';
+              renderAll();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            bubble.appendChild(pickBtn);
+          }
+        }
+
+        wrapper.appendChild(bubble);
+        el.aiMessages.appendChild(wrapper);
+        el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
+      }
+
+      async function sendAiMessage(rawMsg) {
+        const msg = String(rawMsg || '').trim();
+        if (!msg || state.aiBusy || state.mode !== 'local') return;
+
+        state.aiBusy = true;
+        state.lastUserMessage = msg;
+        el.aiRetryBtn.classList.add('hidden');
+        el.aiSendBtn.disabled = true;
+        appendChatBubble('user', msg);
+        el.aiInput.value = '';
+
+        const startedAt = Date.now();
+        const timer = setInterval(() => {
+          el.aiStatusText.textContent = `处理中 ${((Date.now() - startedAt) / 1000).toFixed(1)}s`;
+        }, 200);
+
+        try {
+          const [channel, model, reasoningEffort] = String(el.aiChannelSelect.value || '7860|gemini-3.5-flash-lite|low').split('|');
+          const resp = await fetch(`${PULSE_BASE}/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: msg,
+              history: state.history.slice(-6),
+              channel,
+              model,
+              reasoningEffort: reasoningEffort || undefined,
+              autoApply: Boolean(el.aiAutoApply.checked),
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.ok) {
+            throw new Error(data.error || `HTTP ${resp.status}`);
+          }
+
+          state.history.push({ role: 'user', content: msg });
+          state.history.push({ role: 'assistant', content: data.reply || '' });
+
+          if (data.autoApplied && data.pool) {
+            state.pool = normalizePoolClient(data.pool);
+            state.canUndo = Boolean(data.canUndo);
+            renderAll();
+          }
+
+          if (data.pickId && (!data.ops || data.ops.length === 0)) {
+            state.currentDrawId = data.pickId;
+            state.currentDrawFallbackNote = 'AI 推荐';
+            renderAll();
+          }
+
+          appendChatBubble('assistant', data.reply, {
+            meta: data.meta,
+            ops: data.ops,
+            preview: data.preview,
+            pickId: data.pickId,
+            autoApplied: Boolean(data.autoApplied),
+          });
+          el.aiStatusText.textContent = '';
+        } catch (err) {
+          el.aiStatusText.textContent = `请求失败：${err.message}`;
+          el.aiRetryBtn.classList.remove('hidden');
+        } finally {
+          clearInterval(timer);
+          state.aiBusy = false;
+          el.aiSendBtn.disabled = state.mode !== 'local';
+        }
+      }
+
+      // Bind UI Events
+      document.querySelectorAll('.filter-pill-energy').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.energyFilter = btn.getAttribute('data-filter-energy') || 'all';
+          renderFilterPills();
+        });
+      });
+      document.querySelectorAll('.filter-pill-duration').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.durationFilter = btn.getAttribute('data-filter-duration') || 'all';
+          renderFilterPills();
+        });
+      });
+      document.querySelectorAll('.view-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.viewFilter = btn.getAttribute('data-view-filter') || 'all';
+          renderFilterPills();
+          renderInventory();
+        });
+      });
+
+      el.drawBtn.addEventListener('click', () => drawNextItem(false));
+      el.drawRerollBtn.addEventListener('click', () => drawNextItem(true));
+      el.drawDismissBtn.addEventListener('click', () => {
+        state.currentDrawId = null;
+        renderAll();
+      });
+      el.drawDoneBtn.addEventListener('click', async () => {
+        if (!state.currentDrawId) return;
+        const item = state.pool.items.find((it) => it.id === state.currentDrawId);
+        const ok = await applyOpsUnified(
+          [{ op: 'mark_done', id: state.currentDrawId, date: todayStr() }],
+          `已记录完成「${item ? item.title : ''}」并进入冷却`
+        );
+        if (ok) {
+          state.currentDrawId = null;
+          renderAll();
+        }
+      });
+
+      el.undoBtn.addEventListener('click', async () => {
+        if (state.mode !== 'local') return;
+        try {
+          const resp = await fetch(`${PULSE_BASE}/undo`, { method: 'POST' });
+          const data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+          state.pool = normalizePoolClient(data.pool);
+          state.canUndo = Boolean(data.canUndo);
+          renderAll();
+          showToast(data.undone ? '已撤销上一步操作' : '没有可撤销的历史记录');
+        } catch (err) {
+          showToast(`撤销失败：${err.message}`, 'warn');
+        }
+      });
+
+      el.syncBtn.addEventListener('click', async () => {
+        if (state.mode !== 'local') return;
+        const pushToo = window.confirm('是否提交本地 pool.json 后一并推送到 GitHub 远端？\n点击「确定」：提交并推送；点击「取消」：仅做本地 Git 提交。');
+        el.syncBtn.disabled = true;
+        el.syncBtn.textContent = '同步中...';
+        try {
+          const resp = await fetch(`${PULSE_BASE}/sync-blog`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ push: pushToo }),
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+          const statusMsg = data.gitStatus === 'committed' ? '已提交到博客仓库' : '仓库已是最新';
+          showToast(data.pushed ? `${statusMsg}并已推送远端` : statusMsg);
+        } catch (err) {
+          showToast(`同步失败：${err.message}`, 'warn');
+        } finally {
+          el.syncBtn.disabled = false;
+          el.syncBtn.textContent = '同步博客';
+        }
+      });
+
+      el.aiToggleBtn.addEventListener('click', () => {
+        state.aiPanelOpen = !state.aiPanelOpen;
+        el.aiPanel.classList.toggle('hidden', !state.aiPanelOpen);
+        el.mainCol.classList.toggle('xl:col-span-7', state.aiPanelOpen);
+        el.mainCol.classList.toggle('xl:col-span-12', !state.aiPanelOpen);
+        el.aiToggleBtn.textContent = state.aiPanelOpen ? '收起 AI 助手' : '打开 AI 助手';
+        el.aiToggleBtn.setAttribute('aria-expanded', String(state.aiPanelOpen));
+      });
+
+      el.manualToggleBtn.addEventListener('click', () => {
+        if (el.manualForm.classList.contains('hidden')) {
+          openManualForm(null);
+        } else {
+          el.manualForm.classList.add('hidden');
+        }
+      });
+      el.manualCancelBtn.addEventListener('click', () => {
+        el.manualForm.classList.add('hidden');
+      });
+      el.manualForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = el.manualTitle.value.trim();
+        if (!title) return;
+        const payload = {
+          title,
+          how: el.manualHow.value.trim(),
+          category: el.manualCategory.value.trim() || '探索',
+          energy: el.manualEnergy.value || 'medium',
+          durationMin: Number(el.manualDuration.value) || 30,
+          weight: Number(el.manualWeight.value) || 3,
+          cooldownDays: Number(el.manualCooldown.value) || 3,
+        };
+        const existingId = el.manualId.value.trim();
+        const ops = existingId
+          ? [{ op: 'update', id: existingId, patch: payload }]
+          : [{ op: 'add', item: payload }];
+        const ok = await applyOpsUnified(ops, existingId ? `已更新「${title}」` : `已新增「${title}」`);
+        if (ok) el.manualForm.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.ai-quick-prompt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const text = btn.textContent.trim();
+          if (state.mode === 'local') {
+            sendAiMessage(text);
+          } else {
+            el.aiInput.value = text;
+          }
+        });
+      });
+
+      el.aiForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendAiMessage(el.aiInput.value);
+      });
+      el.aiInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendAiMessage(el.aiInput.value);
+        }
+      });
+      el.aiRetryBtn.addEventListener('click', () => {
+        if (state.lastUserMessage) sendAiMessage(state.lastUserMessage);
+      });
+
+      try {
+        const savedChannel = localStorage.getItem(CHANNEL_STORAGE_KEY);
+        if (savedChannel) el.aiChannelSelect.value = savedChannel;
+        el.aiAutoApply.checked = localStorage.getItem(AUTO_APPLY_STORAGE_KEY) === '1';
+      } catch (_) {}
+
+      el.aiChannelSelect.addEventListener('change', () => {
+        try { localStorage.setItem(CHANNEL_STORAGE_KEY, el.aiChannelSelect.value); } catch (_) {}
+      });
+      el.aiAutoApply.addEventListener('change', () => {
+        try { localStorage.setItem(AUTO_APPLY_STORAGE_KEY, el.aiAutoApply.checked ? '1' : '0'); } catch (_) {}
+      });
+
+      async function probeLocalBridge() {
+        renderAll();
+        try {
+          const resp = await fetch(PULSE_BASE, { signal: AbortSignal.timeout(1500) });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          if (data && data.ok && data.pool) {
+            state.mode = 'local';
+            state.pool = normalizePoolClient(data.pool);
+            state.canUndo = Boolean(data.canUndo);
+            renderAll();
+            return;
+          }
+          throw new Error('Invalid bridge payload');
+        } catch (_) {
+          state.mode = 'offline';
+          const offlinePool = loadOfflineStorage();
+          if (offlinePool) state.pool = offlinePool;
+          renderAll();
+        }
+      }
+
+      probeLocalBridge();
+    })();
+  </script>
+</BaseLayout>
