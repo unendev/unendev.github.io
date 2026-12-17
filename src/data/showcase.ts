@@ -81,8 +81,8 @@ export const SHOWCASE_BOOKS: ShowcaseBook[] = [
     author: '幻想乡之恋',
     cover: '/images/showcase/book-gensokyo.jpg',
     url: '/showcase/gensokyo/',
-    chaptersCount: 429,
+    chaptersCount: 30,
     tags: ['东方Project', '同人', '日常'],
-    intro: '那是隐于幻想的世界，孤独的，遗忘的，忧伤的，淡漠的，欢乐的……各式各样的少女生活于此。',
+    intro: '那是隐于幻想的世界，孤独的，遗忘的，忧伤的，淡漠的，欢乐的……本站仅保留前 30 章免费试读，后续请移步起点中文网支持正版。',
   },
 ];

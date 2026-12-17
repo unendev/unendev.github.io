@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import seedPool from '../../data/pool.json';
+import poolAiPayload from '../../data/pool-ai.json';
 ---
 <!--
   Constraint Brief (Workflow B):
@@ -46,7 +47,7 @@ import seedPool from '../../data/pool.json';
           type="button"
           class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-300 hover:border-sky-500/40 hover:text-slate-100 transition-colors"
         >
-          同步博客
+          导出 JSON
         </button>
         <button
           id="pool-ai-toggle-btn"
@@ -90,7 +91,7 @@ import seedPool from '../../data/pool.json';
           id="pool-login-input"
           type="password"
           autocomplete="current-password"
-          placeholder="输入本地口令以解锁编辑与 AI 助手"
+          placeholder="输入管理口令以在任意设备解锁编辑与 DeepSeek 助手"
           class="w-full sm:w-72 px-3 py-1.5 rounded-lg text-xs bg-[#090d16] border border-[#23304a] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
         />
         <span id="pool-login-error" class="text-xs text-rose-300"></span>
@@ -292,11 +293,10 @@ import seedPool from '../../data/pool.json';
           </div>
 
           <div class="flex items-center gap-2">
-            <label for="ai-channel-select" class="text-xs text-slate-400 shrink-0">通道</label>
+            <label for="ai-channel-select" class="text-xs text-slate-400 shrink-0">模型</label>
             <select id="ai-channel-select" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-[#090d16] border border-[#23304a] text-slate-200 focus:outline-none focus:border-sky-500">
-              <option value="7860|gemini-4-hydrogen|low">7860 · Hydrogen 低思考 (gemini-4-hydrogen)</option>
-              <option value="7860|gemini-4-neon|low">7860 · Neon 低思考 (gemini-4-neon)</option>
-              <option value="8300|gemini-4-hydrogen|">8300 · Hydrogen (gemini-4-hydrogen)</option>
+              <option value="deepseek-flash">DeepSeek-V4.1-Flash · 极速</option>
+              <option value="deepseek-v4-pro">DeepSeek-V4-Pro · 深度</option>
             </select>
           </div>
         </div>
@@ -354,28 +354,51 @@ import seedPool from '../../data/pool.json';
   </div>
 
   <script type="application/json" id="pool-seed-data" set:html={JSON.stringify(seedPool)}></script>
+  <script type="application/json" id="pool-ai-payload" set:html={JSON.stringify(poolAiPayload)}></script>
 
   <script is:inline>
     (function () {
-      const PULSE_BASE = 'http://127.0.0.1:3600/api/pool';
       const TOKEN_STORAGE_KEY = 'unendev_pool_token';
-      const CHANNEL_STORAGE_KEY = 'unendev_pool_ai_channel';
+      const POOL_DATA_STORAGE_KEY = 'unendev_pool_data_v1';
+      const MODEL_STORAGE_KEY = 'unendev_pool_ai_model';
       const AUTO_APPLY_STORAGE_KEY = 'unendev_pool_auto_apply';
-      const DEFAULT_CHANNEL_VALUE = '7860|gemini-4-hydrogen|low';
+      const DEFAULT_MODEL_VALUE = 'deepseek-flash';
+      const MAX_UNDO_SNAPSHOTS = 15;
 
       const ENERGY_LABEL = { low: '低精力', medium: '中精力', high: '高精力' };
       const ENERGY_ORDER = { low: 1, medium: 2, high: 3 };
 
       const seedEl = document.getElementById('pool-seed-data');
+      const aiPayloadEl = document.getElementById('pool-ai-payload');
       let seedData = { version: 1, updatedAt: '', items: [] };
+      let encryptedAiPayload = null;
       try {
         seedData = JSON.parse(seedEl ? seedEl.textContent : '{}');
       } catch (_) {}
+      try {
+        encryptedAiPayload = JSON.parse(aiPayloadEl ? aiPayloadEl.textContent : 'null');
+      } catch (_) {}
+
+      let decryptedAiConfig = null;
+
+      function loadInitialPool() {
+        try {
+          const saved = localStorage.getItem(POOL_DATA_STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.items)) {
+              return normalizePoolClient(parsed);
+            }
+          }
+        } catch (_) {}
+        return normalizePoolClient(seedData);
+      }
 
       const state = {
         authed: false,
         token: '',
-        pool: normalizePoolClient(seedData),
+        pool: loadInitialPool(),
+        undoStack: [],
         canUndo: false,
         energyFilter: 'all',
         durationFilter: 'all',
@@ -511,12 +534,119 @@ import seedPool from '../../data/pool.json';
         return node;
       }
 
-      function authHeaders(extra) {
-        const headers = { ...(extra || {}) };
-        if (state.token) {
-          headers['X-Pool-Token'] = state.token;
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
         }
-        return headers;
+        return bytes;
+      }
+
+      async function decryptPoolAiConfig(token) {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error('当前环境不支持 Web Crypto（需通过 HTTPS 或 localhost 访问）');
+        }
+        if (!encryptedAiPayload || !encryptedAiPayload.salt || !encryptedAiPayload.iv || !encryptedAiPayload.data) {
+          throw new Error('AI 配置密文缺失');
+        }
+        const enc = new TextEncoder();
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          enc.encode(token),
+          'PBKDF2',
+          false,
+          ['deriveKey']
+        );
+        const key = await window.crypto.subtle.deriveKey(
+          {
+            name: 'PBKDF2',
+            salt: b64ToBytes(encryptedAiPayload.salt),
+            iterations: Number(encryptedAiPayload.iterations) || 100000,
+            hash: 'SHA-256',
+          },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+        const buf = await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: b64ToBytes(encryptedAiPayload.iv) },
+          key,
+          b64ToBytes(encryptedAiPayload.data)
+        );
+        const parsed = JSON.parse(new TextDecoder().decode(buf));
+        if (!parsed || !parsed.apiKey || !parsed.baseUrl) {
+          throw new Error('AI 配置格式无效');
+        }
+        return parsed;
+      }
+
+      function persistLocalPool() {
+        try {
+          localStorage.setItem(POOL_DATA_STORAGE_KEY, JSON.stringify(state.pool));
+        } catch (_) {}
+      }
+
+      function slugifyItemId(rawId, title, existingIds) {
+        let base = String(rawId || '')
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9\u4e00-\u9fa5_-]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        if (!base) {
+          base = String(title || 'item')
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9\u4e00-\u9fa5_-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 32);
+        }
+        if (!base) base = 'item';
+        if (!existingIds.has(base)) return base;
+        let counter = 2;
+        while (existingIds.has(`${base}-${counter}`)) counter++;
+        return `${base}-${counter}`;
+      }
+
+      function extractJsonPayload(rawText) {
+        const cleaned = String(rawText || '').trim();
+        try {
+          return JSON.parse(cleaned);
+        } catch (_) {}
+        const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(cleaned);
+        if (fenced) {
+          try {
+            return JSON.parse(fenced[1].trim());
+          } catch (_) {}
+        }
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace >= 0 && lastBrace > firstBrace) {
+          return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+        }
+        throw new Error('模型未返回合法 JSON');
+      }
+
+      function buildOpsPreview(ops, items) {
+        const byId = new Map((items || []).map((it) => [it.id, it]));
+        return (Array.isArray(ops) ? ops : []).map((op) => {
+          if (!op || typeof op !== 'object') return { op: 'unknown', label: '未知', summary: '' };
+          if (op.op === 'add' && op.item) {
+            return {
+              op: 'add',
+              label: '新增',
+              summary: `${op.item.title || '未命名'}（${ENERGY_LABEL[op.item.energy] || '中精力'} · ${op.item.durationMin || 30}m）`,
+            };
+          }
+          const target = byId.get(op.id);
+          const name = target ? target.title : (op.id || '');
+          if (op.op === 'update') return { op: 'update', label: '修改', summary: name };
+          if (op.op === 'mark_done') return { op: 'mark_done', label: '打卡', summary: `${name} (${op.date || todayStr()})` };
+          if (op.op === 'delete') return { op: 'delete', label: '删除', summary: name };
+          if (op.op === 'toggle_pause') return { op: 'toggle_pause', label: '切换状态', summary: name };
+          return { op: String(op.op || 'unknown'), label: String(op.op || '操作'), summary: name };
+        });
       }
 
       function updateAuthUI() {
@@ -788,8 +918,9 @@ import seedPool from '../../data/pool.json';
       function logoutToReadOnly(toastMsg) {
         state.authed = false;
         state.token = '';
+        decryptedAiConfig = null;
+        state.undoStack = [];
         state.canUndo = false;
-        state.pool = normalizePoolClient(seedData);
         try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
         renderAll();
         if (toastMsg) showToast(toastMsg);
@@ -797,27 +928,80 @@ import seedPool from '../../data/pool.json';
 
       async function applyOpsAuthed(ops, toastMsg) {
         if (!state.authed || !Array.isArray(ops) || ops.length === 0) return false;
-        try {
-          const resp = await fetch(`${PULSE_BASE}/apply`, {
-            method: 'POST',
-            headers: authHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ ops }),
-          });
-          if (resp.status === 401 || resp.status === 403) {
-            logoutToReadOnly('登录状态已失效，请重新验证口令');
-            return false;
+        const snapshot = JSON.parse(JSON.stringify(state.pool));
+        const nextPool = JSON.parse(JSON.stringify(state.pool));
+        const existingIds = new Set(nextPool.items.map((it) => it.id));
+        let changed = 0;
+
+        for (const op of ops) {
+          if (!op || typeof op !== 'object') continue;
+          if (op.op === 'add' && op.item && String(op.item.title || '').trim()) {
+            const raw = op.item;
+            const id = slugifyItemId(raw.id, raw.title, existingIds);
+            existingIds.add(id);
+            nextPool.items.push({
+              id,
+              title: String(raw.title).trim(),
+              how: String(raw.how || '').trim(),
+              category: String(raw.category || '探索').trim() || '探索',
+              energy: ENERGY_LABEL[raw.energy] ? raw.energy : 'medium',
+              durationMin: Math.max(5, Math.min(480, Math.round(Number(raw.durationMin) || 30))),
+              weight: Math.max(1, Math.min(5, Math.round(Number(raw.weight) || 3))),
+              cooldownDays: Math.max(0, Math.min(60, Math.round(Number(raw.cooldownDays ?? 3)))),
+              lastDoneAt: raw.lastDoneAt || null,
+              doneCount: Number(raw.doneCount) || 0,
+              status: raw.status === 'paused' ? 'paused' : 'active',
+              createdAt: raw.createdAt || todayStr(),
+            });
+            changed++;
+          } else if (op.op === 'update' && op.id && op.patch) {
+            const idx = nextPool.items.findIndex((it) => it.id === op.id);
+            if (idx >= 0) {
+              const cur = nextPool.items[idx];
+              const p = op.patch;
+              nextPool.items[idx] = {
+                ...cur,
+                title: p.title !== undefined ? String(p.title).trim() || cur.title : cur.title,
+                how: p.how !== undefined ? String(p.how).trim() : cur.how,
+                category: p.category !== undefined ? String(p.category).trim() || cur.category : cur.category,
+                energy: p.energy && ENERGY_LABEL[p.energy] ? p.energy : cur.energy,
+                durationMin: p.durationMin !== undefined ? Math.max(5, Math.min(480, Math.round(Number(p.durationMin) || cur.durationMin))) : cur.durationMin,
+                weight: p.weight !== undefined ? Math.max(1, Math.min(5, Math.round(Number(p.weight) || cur.weight))) : cur.weight,
+                cooldownDays: p.cooldownDays !== undefined ? Math.max(0, Math.min(60, Math.round(Number(p.cooldownDays) ?? cur.cooldownDays))) : cur.cooldownDays,
+                status: p.status === 'paused' ? 'paused' : (p.status === 'active' ? 'active' : cur.status),
+              };
+              changed++;
+            }
+          } else if (op.op === 'mark_done' && op.id) {
+            const target = nextPool.items.find((it) => it.id === op.id);
+            if (target) {
+              target.lastDoneAt = op.date || todayStr();
+              target.doneCount = (Number(target.doneCount) || 0) + 1;
+              changed++;
+            }
+          } else if (op.op === 'toggle_pause' && op.id) {
+            const target = nextPool.items.find((it) => it.id === op.id);
+            if (target) {
+              target.status = target.status === 'paused' ? 'active' : 'paused';
+              changed++;
+            }
+          } else if (op.op === 'delete' && op.id) {
+            const beforeLen = nextPool.items.length;
+            nextPool.items = nextPool.items.filter((it) => it.id !== op.id);
+            if (nextPool.items.length !== beforeLen) changed++;
           }
-          const data = await resp.json();
-          if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-          state.pool = normalizePoolClient(data.pool);
-          state.canUndo = Boolean(data.canUndo);
-          renderAll();
-          if (toastMsg) showToast(toastMsg);
-          return true;
-        } catch (err) {
-          showToast(`应用变更失败：${err.message}`, 'warn');
-          return false;
         }
+
+        if (changed === 0) return false;
+        nextPool.updatedAt = new Date().toISOString();
+        state.undoStack.push(snapshot);
+        if (state.undoStack.length > MAX_UNDO_SNAPSHOTS) state.undoStack.shift();
+        state.pool = normalizePoolClient(nextPool);
+        state.canUndo = state.undoStack.length > 0;
+        persistLocalPool();
+        renderAll();
+        if (toastMsg) showToast(toastMsg);
+        return true;
       }
 
       function openManualForm(item) {
@@ -937,7 +1121,7 @@ import seedPool from '../../data/pool.json';
 
       async function sendAiMessage(rawMsg) {
         const msg = String(rawMsg || '').trim();
-        if (!msg || state.aiBusy || !state.authed) return;
+        if (!msg || state.aiBusy || !state.authed || !decryptedAiConfig) return;
 
         state.aiBusy = true;
         state.lastUserMessage = msg;
@@ -952,49 +1136,99 @@ import seedPool from '../../data/pool.json';
         }, 200);
 
         try {
-          const [channel, model, reasoningEffort] = String(el.aiChannelSelect.value || DEFAULT_CHANNEL_VALUE).split('|');
-          const resp = await fetch(`${PULSE_BASE}/chat`, {
+          const model = String(el.aiChannelSelect.value || DEFAULT_MODEL_VALUE);
+          const systemPrompt = [
+            '你是个人“轮换池”页面的协同编辑助手。用户用自然语言向你新增、修改、打卡、删除或抽取池中事项。',
+            '重要说明：前端程序会解析你输出的 JSON 并自动执行变更，请不要回复“无法修改文件”。',
+            '输出要求：严格只输出一个合法 JSON 对象，不要包含多余解释或 Emoji。',
+            'JSON 结构：',
+            '{',
+            '  "reply": "给用户的简洁自然语言回复（1-2句话，无Emoji）",',
+            '  "ops": [',
+            '    { "op": "add", "item": { "title": "做什么", "how": "具体第一步怎么做", "category": "技术|创作|探索|整理|放松", "energy": "low|medium|high", "durationMin": 30, "weight": 3, "cooldownDays": 3 } },',
+            `    { "op": "update", "id": "已有item的id", "patch": { "title": "...", "how": "...", "category": "...", "energy": "...", "durationMin": 30, "weight": 4, "cooldownDays": 3, "status": "active|paused" } },`,
+            `    { "op": "mark_done", "id": "已有item的id", "date": "${todayStr()}" },`,
+            '    { "op": "delete", "id": "已有item的id" }',
+            '  ],',
+            '  "pickId": "仅当用户让你帮忙挑一件时填写对应item id，否则为null"',
+            '}',
+            '如果用户只是闲聊或询问而无需改池子，ops 输出空数组 []。',
+          ].join('\n');
+
+          const compactItems = state.pool.items.map((it) => ({
+            id: it.id,
+            title: it.title,
+            how: it.how,
+            category: it.category,
+            energy: it.energy,
+            durationMin: it.durationMin,
+            weight: it.weight,
+            cooldownDays: it.cooldownDays,
+            lastDoneAt: it.lastDoneAt,
+            status: it.status,
+          }));
+
+          const messages = [
+            { role: 'system', content: systemPrompt },
+            ...state.history.slice(-6),
+            {
+              role: 'user',
+              content: `今天日期：${todayStr()}\n当前轮换池数据：\n${JSON.stringify(compactItems)}\n\n用户指令：${msg}`,
+            },
+          ];
+
+          const resp = await fetch(`${decryptedAiConfig.baseUrl}/chat/completions`, {
             method: 'POST',
-            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${decryptedAiConfig.apiKey}`,
+            },
             body: JSON.stringify({
-              message: msg,
-              history: state.history.slice(-6),
-              channel,
               model,
-              reasoningEffort: reasoningEffort || undefined,
-              autoApply: Boolean(el.aiAutoApply.checked),
+              messages,
+              response_format: { type: 'json_object' },
+              max_tokens: 1500,
             }),
           });
-          if (resp.status === 401 || resp.status === 403) {
-            logoutToReadOnly('登录状态已失效，请重新验证口令');
-            return;
+
+          const rawJson = await resp.json();
+          if (!resp.ok) {
+            throw new Error(rawJson?.error?.message || `HTTP ${resp.status}`);
           }
-          const data = await resp.json();
-          if (!resp.ok || !data.ok) {
-            throw new Error(data.error || `HTTP ${resp.status}`);
-          }
+
+          const rawText = rawJson?.choices?.[0]?.message?.content || '';
+          const parsed = extractJsonPayload(rawText);
+          const ops = Array.isArray(parsed?.ops) ? parsed.ops : [];
+          const reply = String(parsed?.reply || '已整理好变更建议。').trim();
+          const pickId = typeof parsed?.pickId === 'string' && parsed.pickId.trim() ? parsed.pickId.trim() : null;
+          const preview = buildOpsPreview(ops, state.pool.items);
+          const autoApplied = Boolean(el.aiAutoApply.checked) && ops.length > 0;
 
           state.history.push({ role: 'user', content: msg });
-          state.history.push({ role: 'assistant', content: data.reply || '' });
+          state.history.push({ role: 'assistant', content: reply });
 
-          if (data.autoApplied && data.pool) {
-            state.pool = normalizePoolClient(data.pool);
-            state.canUndo = Boolean(data.canUndo);
-            renderAll();
+          if (autoApplied) {
+            await applyOpsAuthed(ops, '已应用 AI 变更');
           }
 
-          if (data.pickId && (!data.ops || data.ops.length === 0)) {
-            state.currentDrawId = data.pickId;
+          if (pickId && ops.length === 0) {
+            state.currentDrawId = pickId;
             state.currentDrawFallbackNote = 'AI 推荐';
             renderAll();
           }
 
-          appendChatBubble('assistant', data.reply, {
-            meta: data.meta,
-            ops: data.ops,
-            preview: data.preview,
-            pickId: data.pickId,
-            autoApplied: Boolean(data.autoApplied),
+          appendChatBubble('assistant', reply, {
+            meta: {
+              channel: 'DeepSeek API',
+              model: rawJson?.model || model,
+              latencyMs: Date.now() - startedAt,
+              retried: false,
+              fallback: false,
+            },
+            ops,
+            preview,
+            pickId,
+            autoApplied,
           });
           el.aiStatusText.textContent = '';
         } catch (err) {
@@ -1066,37 +1300,19 @@ import seedPool from '../../data/pool.json';
         }
         el.loginError.textContent = '';
         el.loginSubmit.disabled = true;
-        el.loginSubmit.textContent = '验证中...';
+        el.loginSubmit.textContent = '解密中...';
         try {
-          const resp = await fetch(`${PULSE_BASE}/verify`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Pool-Token': candidate },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (resp.status === 401) {
-            el.loginError.textContent = '口令不正确';
-            return;
-          }
-          if (resp.status === 403) {
-            el.loginError.textContent = '当前页面域名未在本地白名单内';
-            return;
-          }
-          const data = await resp.json();
-          if (!resp.ok || !data.ok) {
-            el.loginError.textContent = data.error || `验证失败 (HTTP ${resp.status})`;
-            return;
-          }
+          const aiCfg = await decryptPoolAiConfig(candidate);
+          decryptedAiConfig = aiCfg;
           state.token = candidate;
           state.authed = true;
-          state.pool = normalizePoolClient(data.pool);
-          state.canUndo = Boolean(data.canUndo);
           try { localStorage.setItem(TOKEN_STORAGE_KEY, candidate); } catch (_) {}
           el.loginInput.value = '';
           el.loginBar.classList.add('hidden');
           renderAll();
-          showToast('已解锁站长模式');
-        } catch (_) {
-          el.loginError.textContent = '未检测到本机 Pulse 服务（127.0.0.1:3600）';
+          showToast('已解锁（云端通用 · DeepSeek 就绪）');
+        } catch (err) {
+          el.loginError.textContent = err && err.name === 'OperationError' ? '口令不正确' : (err.message || '解锁失败');
         } finally {
           el.loginSubmit.disabled = false;
           el.loginSubmit.textContent = '验证解锁';
@@ -1107,52 +1323,34 @@ import seedPool from '../../data/pool.json';
         logoutToReadOnly('已退出站长模式');
       });
 
-      el.undoBtn.addEventListener('click', async () => {
-        if (!state.authed) return;
-        try {
-          const resp = await fetch(`${PULSE_BASE}/undo`, {
-            method: 'POST',
-            headers: authHeaders(),
-          });
-          if (resp.status === 401 || resp.status === 403) {
-            logoutToReadOnly('登录状态已失效，请重新验证口令');
-            return;
-          }
-          const data = await resp.json();
-          if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-          state.pool = normalizePoolClient(data.pool);
-          state.canUndo = Boolean(data.canUndo);
-          renderAll();
-          showToast(data.undone ? '已撤销上一步操作' : '没有可撤销的历史记录');
-        } catch (err) {
-          showToast(`撤销失败：${err.message}`, 'warn');
+      el.undoBtn.addEventListener('click', () => {
+        if (!state.authed || state.undoStack.length === 0) {
+          showToast('没有可撤销的历史记录');
+          return;
         }
+        const prev = state.undoStack.pop();
+        state.pool = normalizePoolClient(prev);
+        state.canUndo = state.undoStack.length > 0;
+        persistLocalPool();
+        renderAll();
+        showToast('已撤销上一步操作');
       });
 
       el.syncBtn.addEventListener('click', async () => {
         if (!state.authed) return;
-        const pushToo = window.confirm('是否提交本地 pool.json 后一并推送到 GitHub 远端？\n点击「确定」：提交并推送；点击「取消」：仅做本地 Git 提交。');
-        el.syncBtn.disabled = true;
-        el.syncBtn.textContent = '同步中...';
+        const jsonText = JSON.stringify(state.pool, null, 2) + '\n';
         try {
-          const resp = await fetch(`${PULSE_BASE}/sync-blog`, {
-            method: 'POST',
-            headers: authHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ push: pushToo }),
-          });
-          if (resp.status === 401 || resp.status === 403) {
-            logoutToReadOnly('登录状态已失效，请重新验证口令');
-            return;
-          }
-          const data = await resp.json();
-          if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-          const statusMsg = data.gitStatus === 'committed' ? '已提交到博客仓库' : '仓库已是最新';
-          showToast(data.pushed ? `${statusMsg}并已推送远端` : statusMsg);
-        } catch (err) {
-          showToast(`同步失败：${err.message}`, 'warn');
-        } finally {
-          el.syncBtn.disabled = false;
-          el.syncBtn.textContent = '同步博客';
+          await navigator.clipboard.writeText(jsonText);
+          showToast('已复制 pool.json 到剪贴板');
+        } catch (_) {
+          const blob = new Blob([jsonText], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'pool.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('已导出 pool.json');
         }
       });
 
@@ -1217,19 +1415,19 @@ import seedPool from '../../data/pool.json';
       });
 
       try {
-        const savedChannel = localStorage.getItem(CHANNEL_STORAGE_KEY);
+        const savedModel = localStorage.getItem(MODEL_STORAGE_KEY);
         const validOptions = Array.from(el.aiChannelSelect.options).map((o) => o.value);
-        if (savedChannel && validOptions.includes(savedChannel)) {
-          el.aiChannelSelect.value = savedChannel;
+        if (savedModel && validOptions.includes(savedModel)) {
+          el.aiChannelSelect.value = savedModel;
         } else {
-          el.aiChannelSelect.value = DEFAULT_CHANNEL_VALUE;
-          localStorage.setItem(CHANNEL_STORAGE_KEY, DEFAULT_CHANNEL_VALUE);
+          el.aiChannelSelect.value = DEFAULT_MODEL_VALUE;
+          localStorage.setItem(MODEL_STORAGE_KEY, DEFAULT_MODEL_VALUE);
         }
         el.aiAutoApply.checked = localStorage.getItem(AUTO_APPLY_STORAGE_KEY) === '1';
       } catch (_) {}
 
       el.aiChannelSelect.addEventListener('change', () => {
-        try { localStorage.setItem(CHANNEL_STORAGE_KEY, el.aiChannelSelect.value); } catch (_) {}
+        try { localStorage.setItem(MODEL_STORAGE_KEY, el.aiChannelSelect.value); } catch (_) {}
       });
       el.aiAutoApply.addEventListener('change', () => {
         try { localStorage.setItem(AUTO_APPLY_STORAGE_KEY, el.aiAutoApply.checked ? '1' : '0'); } catch (_) {}
@@ -1244,25 +1442,15 @@ import seedPool from '../../data/pool.json';
         if (!savedToken) return;
 
         try {
-          const resp = await fetch(PULSE_BASE, {
-            headers: { 'X-Pool-Token': savedToken },
-            signal: AbortSignal.timeout(1500),
-          });
-          if (resp.status === 401) {
+          const aiCfg = await decryptPoolAiConfig(savedToken);
+          decryptedAiConfig = aiCfg;
+          state.token = savedToken;
+          state.authed = true;
+          renderAll();
+        } catch (err) {
+          if (err && err.name === 'OperationError') {
             try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
-            return;
           }
-          if (!resp.ok) return;
-          const data = await resp.json();
-          if (data && data.ok && data.pool) {
-            state.token = savedToken;
-            state.authed = true;
-            state.pool = normalizePoolClient(data.pool);
-            state.canUndo = Boolean(data.canUndo);
-            renderAll();
-          }
-        } catch (_) {
-          // Local bridge unreachable: remain cleanly in read-only mode
         }
       }
 
