@@ -60,19 +60,7 @@ export const FEATURED_TRACKS: ShowcaseTrack[] = [
   },
 ];
 
-export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
-  {
-    id: 'xiaer',
-    name: '夏儿',
-    work: '蓝色星原：旅谣',
-    image: '/images/showcase/xiaer.jpg',
-    url: 'https://t.me/lnxxxp',
-    channelLabel: 'Telegram · XP (@lnxxxp)',
-    tags: ['龙角与长尾', '青绿发色', '灵动体态'],
-    note: '点击卡片直接跳转到 Telegram 频道观看原视频。',
-    aspect: 'landscape',
-  },
-];
+export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [];
 
 export const SHOWCASE_BOOKS: ShowcaseBook[] = [
   {

@@ -1,20 +1,23 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { NETEASE_PROFILE, RECENT_TRACKS, FEATURED_TRACKS, SHOWCASE_CHARACTERS, SHOWCASE_BOOKS } from '../data/showcase';
+import { NETEASE_PROFILE, RECENT_TRACKS, FEATURED_TRACKS, SHOWCASE_BOOKS } from '../data/showcase';
+import { SHOWCASE_CHARACTERS } from '../data/showcase';
+import privateShowcasePayload from '../data/showcase-private.json';
+const publicCharCount = SHOWCASE_CHARACTERS.length;
 ---
 
-<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听、精选歌曲、佳人与藏书。">
+<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听、精选歌曲与藏书。">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
     <header class="mb-10 pb-6 border-b border-[#23304a]/70">
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">橱窗</h1>
           <p class="text-sm text-slate-400 mt-2">
-            不写成长篇议论，只把最近在听的歌、精选单曲、觉得有魅力的角色和在读的小说放在这里。
+            不写成长篇议论，只把最近在听的歌、精选单曲、在读的小说和喜欢的切片放在这里。
           </p>
         </div>
-        <span class="text-xs font-mono text-slate-500">
-          {RECENT_TRACKS.length} 首最近在听 · {FEATURED_TRACKS.length} 首精选 · {SHOWCASE_CHARACTERS.length} 位佳人 · {SHOWCASE_BOOKS.length} 本藏书
+        <span id="showcase-summary-counts" class="text-xs font-mono text-slate-500" data-recent={RECENT_TRACKS.length} data-featured={FEATURED_TRACKS.length} data-public-chars={publicCharCount} data-books={SHOWCASE_BOOKS.length}>
+          {RECENT_TRACKS.length} 首最近在听 · {FEATURED_TRACKS.length} 首精选{publicCharCount > 0 ? ` · ${publicCharCount} 位佳人` : ''} · {SHOWCASE_BOOKS.length} 本藏书
         </span>
       </div>
     </header>
@@ -104,15 +107,19 @@ import { NETEASE_PROFILE, RECENT_TRACKS, FEATURED_TRACKS, SHOWCASE_CHARACTERS, S
     </section>
 
     <!-- Characters Section -->
-    <section aria-labelledby="characters-heading" class="mb-14">
+    <section
+      id="characters-section"
+      aria-labelledby="characters-heading"
+      class:list={['mb-14', publicCharCount === 0 && 'hidden']}
+    >
       <div class="flex items-baseline justify-between gap-4 mb-6">
         <div class="flex items-baseline gap-3">
           <h2 id="characters-heading" class="text-xl font-serif font-semibold text-slate-100">佳人</h2>
-          <span class="text-xs text-slate-500">点击卡片跳转 Telegram 频道观看对应视频</span>
+          <span class="text-xs text-slate-500">角色收藏</span>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div id="characters-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
         {SHOWCASE_CHARACTERS.map((char) => (
           <a
             href={char.url}
@@ -207,5 +214,270 @@ import { NETEASE_PROFILE, RECENT_TRACKS, FEATURED_TRACKS, SHOWCASE_CHARACTERS, S
         ))}
       </div>
     </section>
+
+    <!-- Subtle owner-only encrypted showcase control -->
+    <div id="showcase-owner-bar" class="mt-12 pt-5 border-t border-[#23304a]/50 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          id="showcase-unlock-toggle"
+          type="button"
+          class="text-xs text-slate-600 hover:text-slate-400 transition-colors"
+        >
+          解锁私密收藏
+        </button>
+        <form id="showcase-unlock-form" class="hidden flex flex-wrap items-center gap-2">
+          <input
+            id="showcase-passphrase"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="管理口令（与轮换池/私密备忘一致）"
+            class="px-3 py-1 rounded-lg text-xs bg-[#090d16] border border-[#23304a] text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-sky-500 w-56"
+          />
+          <button
+            id="showcase-submit-btn"
+            type="submit"
+            class="px-3 py-1 rounded-lg text-xs font-medium bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors"
+          >
+            解锁
+          </button>
+          <span id="showcase-error" class="hidden text-xs text-rose-300"></span>
+        </form>
+      </div>
+      <div id="showcase-unlocked-bar" class="hidden flex items-center gap-3 text-xs text-slate-500">
+        <span>已解锁私密收藏 · 与私密备忘/轮换池共享口令</span>
+        <button
+          id="showcase-lock-btn"
+          type="button"
+          class="text-slate-500 hover:text-rose-300 transition-colors"
+        >
+          锁定
+        </button>
+      </div>
+    </div>
   </div>
+
+  <script type="application/json" id="showcase-private-payload" set:html={JSON.stringify(privateShowcasePayload)}></script>
+
+  <script is:inline>
+    (function () {
+      const TOKEN_STORAGE_KEY = 'unendev_pool_token';
+      const payloadEl = document.getElementById('showcase-private-payload');
+      const countsEl = document.getElementById('showcase-summary-counts');
+      const sectionEl = document.getElementById('characters-section');
+      const gridEl = document.getElementById('characters-grid');
+      const unlockToggle = document.getElementById('showcase-unlock-toggle');
+      const unlockForm = document.getElementById('showcase-unlock-form');
+      const passInput = document.getElementById('showcase-passphrase');
+      const submitBtn = document.getElementById('showcase-submit-btn');
+      const errorEl = document.getElementById('showcase-error');
+      const unlockedBar = document.getElementById('showcase-unlocked-bar');
+      const lockBtn = document.getElementById('showcase-lock-btn');
+
+      let payload = null;
+      try {
+        payload = JSON.parse(payloadEl ? payloadEl.textContent : 'null');
+      } catch (_) {}
+
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      async function decryptWithToken(token) {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error('当前环境不支持 Web Crypto');
+        }
+        if (!payload || !payload.salt || !payload.iv || !payload.data) {
+          throw new Error('密文数据缺失');
+        }
+        const enc = new TextEncoder();
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          enc.encode(token),
+          'PBKDF2',
+          false,
+          ['deriveKey']
+        );
+        const key = await window.crypto.subtle.deriveKey(
+          {
+            name: 'PBKDF2',
+            salt: b64ToBytes(payload.salt),
+            iterations: Number(payload.iterations) || 100000,
+            hash: 'SHA-256',
+          },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+        const decryptedBuf = await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: b64ToBytes(payload.iv) },
+          key,
+          b64ToBytes(payload.data)
+        );
+        return JSON.parse(new TextDecoder().decode(decryptedBuf));
+      }
+
+      function updateCounts(privateCharCount) {
+        if (!countsEl) return;
+        const recent = Number(countsEl.dataset.recent || 0);
+        const featured = Number(countsEl.dataset.featured || 0);
+        const pubChars = Number(countsEl.dataset.publicChars || 0);
+        const books = Number(countsEl.dataset.books || 0);
+        const totalChars = pubChars + privateCharCount;
+        const parts = [`${recent} 首最近在听`, `${featured} 首精选`];
+        if (totalChars > 0) parts.push(`${totalChars} 位佳人`);
+        parts.push(`${books} 本藏书`);
+        countsEl.textContent = parts.join(' · ');
+      }
+
+      function buildCharacterCard(char) {
+        const a = document.createElement('a');
+        a.href = String(char.url || '#');
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.dataset.privateItem = '1';
+        a.className = 'group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors';
+
+        const mediaWrap = document.createElement('div');
+        mediaWrap.className = 'relative overflow-hidden bg-[#090d16]';
+        const aspectWrap = document.createElement('div');
+        aspectWrap.className = `${char.aspect === 'portrait' ? 'aspect-[3/4]' : 'aspect-video'} w-full overflow-hidden`;
+        const img = document.createElement('img');
+        img.src = String(char.image || '');
+        img.alt = `${char.name || ''}（${char.work || ''}）`;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500';
+        aspectWrap.appendChild(img);
+        const grad = document.createElement('div');
+        grad.className = 'pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090d16]/85 to-transparent';
+        mediaWrap.appendChild(aspectWrap);
+        mediaWrap.appendChild(grad);
+
+        const body = document.createElement('div');
+        body.className = 'p-5';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex flex-wrap items-baseline justify-between gap-2 mb-2';
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'flex items-center gap-2';
+        const h3 = document.createElement('h3');
+        h3.className = 'text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors';
+        h3.textContent = String(char.name || '');
+        const badge = document.createElement('span');
+        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        badge.textContent = '仅站长可见';
+        titleWrap.appendChild(h3);
+        titleWrap.appendChild(badge);
+        const workSpan = document.createElement('span');
+        workSpan.className = 'text-xs text-sky-300/90';
+        workSpan.textContent = char.work ? `《${char.work}》` : '';
+        topRow.appendChild(titleWrap);
+        topRow.appendChild(workSpan);
+
+        const noteP = document.createElement('p');
+        noteP.className = 'text-sm text-slate-300 leading-relaxed mb-4';
+        noteP.textContent = String(char.note || '');
+
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'flex flex-wrap items-center justify-between gap-2';
+        const tagsDiv = document.createElement('div');
+        tagsDiv.className = 'flex flex-wrap gap-1.5';
+        const tags = Array.isArray(char.tags) ? char.tags : [];
+        tags.forEach((tag) => {
+          const span = document.createElement('span');
+          span.className = 'px-2 py-0.5 rounded-md text-[11px] text-slate-400 bg-slate-800/70 border border-[#23304a]';
+          span.textContent = String(tag);
+          tagsDiv.appendChild(span);
+        });
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'text-xs text-sky-300 shrink-0';
+        labelSpan.textContent = char.channelLabel ? `${char.channelLabel} →` : '';
+        bottomRow.appendChild(tagsDiv);
+        bottomRow.appendChild(labelSpan);
+
+        body.appendChild(topRow);
+        body.appendChild(noteP);
+        body.appendChild(bottomRow);
+        a.appendChild(mediaWrap);
+        a.appendChild(body);
+        return a;
+      }
+
+      function clearPrivateCards() {
+        if (!gridEl) return;
+        gridEl.querySelectorAll('[data-private-item="1"]').forEach((node) => node.remove());
+        if (Number(countsEl?.dataset.publicChars || 0) === 0) {
+          sectionEl?.classList.add('hidden');
+        }
+        updateCounts(0);
+      }
+
+      function renderUnlocked(data) {
+        const chars = Array.isArray(data && data.characters) ? data.characters : [];
+        clearPrivateCards();
+        if (gridEl && chars.length > 0) {
+          chars.forEach((char) => gridEl.appendChild(buildCharacterCard(char)));
+          sectionEl?.classList.remove('hidden');
+          updateCounts(chars.length);
+        }
+        unlockToggle?.classList.add('hidden');
+        unlockForm?.classList.add('hidden');
+        unlockedBar?.classList.remove('hidden');
+      }
+
+      unlockToggle?.addEventListener('click', () => {
+        unlockForm?.classList.toggle('hidden');
+        if (!unlockForm?.classList.contains('hidden')) {
+          passInput?.focus();
+        }
+      });
+
+      unlockForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (errorEl) {
+          errorEl.textContent = '';
+          errorEl.classList.add('hidden');
+        }
+        const token = String(passInput?.value || '').trim();
+        if (!token) return;
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const data = await decryptWithToken(token);
+          try { localStorage.setItem(TOKEN_STORAGE_KEY, token); } catch (_) {}
+          if (passInput) passInput.value = '';
+          renderUnlocked(data);
+        } catch (err) {
+          if (errorEl) {
+            errorEl.textContent = err && err.name === 'OperationError' ? '口令不正确' : (err.message || '解密失败');
+            errorEl.classList.remove('hidden');
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      });
+
+      lockBtn?.addEventListener('click', () => {
+        try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
+        clearPrivateCards();
+        unlockedBar?.classList.add('hidden');
+        unlockToggle?.classList.remove('hidden');
+      });
+
+      try {
+        const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
+        if (saved) {
+          decryptWithToken(saved)
+            .then((data) => renderUnlocked(data))
+            .catch(() => {});
+        }
+      } catch (_) {}
+    })();
+  </script>
 </BaseLayout>
