@@ -16,7 +16,9 @@ export default defineConfig({
       applyBaseStyles: false,
     }),
     mdx(),
-    sitemap(),
+    sitemap({
+      filter: (page) => !page.includes('/vault/'),
+    }),
   ],
   markdown: {
     remarkPlugins: [remarkMath, remarkCallouts, remarkArticleCards],

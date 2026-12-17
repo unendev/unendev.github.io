@@ -8,13 +8,15 @@ export interface Props {
   description?: string;
   image?: string;
   articleDate?: string;
+  noindex?: boolean;
 }
 
 const {
   title = "渥奇的思考卷轴",
   description = "关于工程、AI、叙事与数字生活的正文与短札，记录值得继续追问的问题。",
   image = "/images/avatar.jpg",
-  articleDate
+  articleDate,
+  noindex = false
 } = Astro.props;
 
 const fullTitle = title === "渥奇的思考卷轴" ? title : `${title} · 渥奇的思考卷轴`;
@@ -32,6 +34,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
     <title>{fullTitle}</title>
     <meta name="title" content={fullTitle} />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     {articleDate && <meta property="article:published_time" content={articleDate} />}
 
     <!-- Webmaster Verification -->
