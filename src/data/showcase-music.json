@@ -1,13 +1,5 @@
 [
   {
-    "id": "687468",
-    "title": "For Your Pieces",
-    "artist": "三澤秋",
-    "album": "For Your Pieces",
-    "cover": "/images/showcase/music-687468.jpg",
-    "duration": "05:27"
-  },
-  {
     "id": "27948638",
     "title": "You're Not Alone (Original Mix)",
     "artist": "CMA",
@@ -16,12 +8,28 @@
     "duration": "04:40"
   },
   {
-    "id": "450222917",
-    "title": "YouMe",
-    "artist": "enzo underworld",
-    "album": "Athenarium",
-    "cover": "/images/showcase/music-450222917.jpg",
-    "duration": "03:41"
+    "id": "2668686107",
+    "title": "Orpheus",
+    "artist": "吴昊泽MUSICALBLAST",
+    "album": "Orpheus",
+    "cover": "/images/showcase/music-2668686107.jpg",
+    "duration": "03:38"
+  },
+  {
+    "id": "687468",
+    "title": "For Your Pieces",
+    "artist": "三澤秋",
+    "album": "For Your Pieces",
+    "cover": "/images/showcase/music-687468.jpg",
+    "duration": "05:27"
+  },
+  {
+    "id": "500392422",
+    "title": "ようこそ喫茶紅魔館へ",
+    "artist": "狐の工作室",
+    "album": "喫茶紅魔館",
+    "cover": "/images/showcase/music-500392422.jpg",
+    "duration": "03:24"
   },
   {
     "id": "32063379",
@@ -32,19 +40,11 @@
     "duration": "02:35"
   },
   {
-    "id": "29737646",
-    "title": "Memories",
-    "artist": "Jacoo",
-    "album": "Memories",
-    "cover": "/images/showcase/music-29737646.jpg",
-    "duration": "03:42"
-  },
-  {
-    "id": "28556020",
-    "title": "寂しく暗い森で",
-    "artist": "忍",
-    "album": "いろとりどりのセカイ オリジナルサウンドトラック",
-    "cover": "/images/showcase/music-28556020.jpg",
-    "duration": "03:30"
+    "id": "27588470",
+    "title": "Sleepyhead",
+    "artist": "Galen Crew",
+    "album": "Acoustic Daydreams",
+    "cover": "/images/showcase/music-27588470.jpg",
+    "duration": "03:44"
   }
 ]
