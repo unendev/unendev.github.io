@@ -83,6 +83,6 @@ export const SHOWCASE_BOOKS: ShowcaseBook[] = [
     url: '/showcase/gensokyo/',
     chaptersCount: 30,
     tags: ['东方Project', '同人', '日常'],
-    intro: '那是隐于幻想的世界，孤独的，遗忘的，忧伤的，淡漠的，欢乐的……本站仅保留前 30 章免费试读，后续请移步起点中文网支持正版。',
+    intro: '那是隐于幻想的世界，孤独的，遗忘的，忧伤的，淡漠的，欢乐的……很喜欢的一本东方同人，自己已在起点全订。这里只放前 30 章作安利节选，喜欢的话欢迎去起点支持原作者。',
   },
 ];
