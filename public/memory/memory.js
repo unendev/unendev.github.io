@@ -9,7 +9,7 @@
   const SRS_REDLINE_SECONDS = 25 * 60;
   const SUBJECT_STORAGE_KEY = 'memory_active_subject';
   const STATIC_OVERLAY_STORAGE_KEY = 'memory_static_srs_overlay_v1';
-  const EXPECTED_CLIENT_VERSION = '2026-12-18b';
+  const EXPECTED_CLIENT_VERSION = '2026-12-18c';
 
   const StaticSrsEngine = (function () {
     const DAILY_REVIEW_CAP = 12;
@@ -447,7 +447,7 @@
     async function loadStore() {
       if (storeCache) return storeCache;
       if (!storePromise) {
-        storePromise = fetch('./study_srs_cards.json')
+        storePromise = fetch('./study_srs_cards.json?v=20261218c')
           .then(res => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return res.json();
