@@ -232,6 +232,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || 'https://unendev.
         openMermaidLightbox = (svgHtml: string) => {
           openMediaLightbox?.({ kind: 'svg', content: svgHtml, title: '图表交互查看器', badge: 'M' });
         };
+        (window as any).openMediaLightbox = openMediaLightbox;
 
         btnIn?.addEventListener('click', (e) => {
           e.stopPropagation();

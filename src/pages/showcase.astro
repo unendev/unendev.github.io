@@ -1,23 +1,34 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { NETEASE_PROFILE, RECENT_TRACKS, FEATURED_TRACKS, SHOWCASE_BOOKS } from '../data/showcase';
+import { NETEASE_PROFILE, RECENT_TRACKS, FEATURED_TRACKS, SHOWCASE_BOOKS, SHOWCASE_COMICS } from '../data/showcase';
 import { SHOWCASE_CHARACTERS } from '../data/showcase';
 import privateShowcasePayload from '../data/showcase-private.json';
+const COMIC_SECTION_TITLE = '绘卷';
 const publicCharCount = SHOWCASE_CHARACTERS.length;
+const publicComicCount = SHOWCASE_COMICS.length;
 ---
 
-<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听、精选歌曲与藏书。">
+<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听、精选歌曲、绘卷收藏与藏书。">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
     <header class="mb-10 pb-6 border-b border-[#23304a]/70">
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">橱窗</h1>
           <p class="text-sm text-slate-400 mt-2">
-            不写成长篇议论，只把最近在听的歌、精选单曲、在读的小说和喜欢的切片放在这里。
+            不写成长篇议论，只把最近在听的歌、精选单曲、偏爱的漫画人设与绘卷、在读的小说放在这里。
           </p>
         </div>
-        <span id="showcase-summary-counts" class="text-xs font-mono text-slate-500" data-recent={RECENT_TRACKS.length} data-featured={FEATURED_TRACKS.length} data-public-chars={publicCharCount} data-books={SHOWCASE_BOOKS.length}>
-          {RECENT_TRACKS.length} 首最近在听 · {FEATURED_TRACKS.length} 首精选{publicCharCount > 0 ? ` · ${publicCharCount} 位佳人` : ''} · {SHOWCASE_BOOKS.length} 本藏书
+        <span
+          id="showcase-summary-counts"
+          class="text-xs font-mono text-slate-500"
+          data-recent={RECENT_TRACKS.length}
+          data-featured={FEATURED_TRACKS.length}
+          data-public-chars={publicCharCount}
+          data-public-comics={publicComicCount}
+          data-comic-label={COMIC_SECTION_TITLE}
+          data-books={SHOWCASE_BOOKS.length}
+        >
+          {RECENT_TRACKS.length} 首最近在听 · {FEATURED_TRACKS.length} 首精选{publicCharCount > 0 ? ` · ${publicCharCount} 位佳人` : ''}{publicComicCount > 0 ? ` · ${publicComicCount} 篇${COMIC_SECTION_TITLE}` : ''} · {SHOWCASE_BOOKS.length} 本藏书
         </span>
       </div>
     </header>
@@ -120,11 +131,15 @@ const publicCharCount = SHOWCASE_CHARACTERS.length;
       </div>
 
       <div id="characters-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {SHOWCASE_CHARACTERS.map((char) => (
+        {SHOWCASE_CHARACTERS.map((char) => {
+          const isImageModal = !/^https?:\/\//i.test(char.url);
+          return (
           <a
             href={char.url}
-            target="_blank"
-            rel="noopener noreferrer"
+            target={isImageModal ? undefined : '_blank'}
+            rel={isImageModal ? undefined : 'noopener noreferrer'}
+            data-lightbox-src={isImageModal ? char.image : undefined}
+            data-lightbox-title={isImageModal ? `${char.name} · 《${char.work}》` : undefined}
             class="group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
           >
             <div class="relative overflow-hidden bg-[#090d16]">
@@ -160,6 +175,77 @@ const publicCharCount = SHOWCASE_CHARACTERS.length;
               </div>
             </div>
           </a>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- Comics Section -->
+    <section
+      id="comics-section"
+      aria-labelledby="comics-heading"
+      class:list={['mb-14', publicComicCount === 0 && 'hidden']}
+    >
+      <div class="flex items-baseline justify-between gap-4 mb-6">
+        <div class="flex items-baseline gap-3">
+          <h2 id="comics-heading" class="text-xl font-serif font-semibold text-slate-100">{COMIC_SECTION_TITLE}</h2>
+          <span class="text-xs text-slate-500">点击卡片展开连看</span>
+        </div>
+      </div>
+
+      <div id="comics-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {SHOWCASE_COMICS.map((comic) => (
+          <article
+            role="button"
+            tabindex="0"
+            data-comic-id={comic.id}
+            class="group flex gap-5 rounded-2xl border border-[#23304a] bg-[#111827]/60 p-4 sm:p-5 hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70"
+          >
+            <div class="w-28 sm:w-32 shrink-0 aspect-[3/4] rounded-xl overflow-hidden border border-[#23304a] bg-[#090d16]">
+              <img
+                src={comic.cover}
+                alt={`${comic.title} 封面`}
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-500"
+              />
+            </div>
+            <div class="flex flex-col justify-between min-w-0 flex-1">
+              <div>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 class="text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors line-clamp-1">
+                    {comic.title}
+                  </h3>
+                  <span class="text-xs font-mono text-slate-500 shrink-0">{comic.pages.length} 页</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">{comic.author} · {comic.sourceLabel}</p>
+                <p class="text-sm text-slate-300 leading-relaxed mt-3 line-clamp-3">{comic.note}</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+                <div class="flex flex-wrap gap-1.5">
+                  {comic.tags.map((tag) => (
+                    <span class="px-2 py-0.5 rounded-md text-[11px] text-slate-400 bg-slate-800/70 border border-[#23304a]">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  {comic.sourceUrl && (
+                    <a
+                      href={comic.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-stop-card="1"
+                      class="text-xs text-slate-400 hover:text-sky-300 transition-colors"
+                    >
+                      原帖 ↗
+                    </a>
+                  )}
+                  <span class="text-xs text-sky-300 shrink-0">展开阅读 →</span>
+                </div>
+              </div>
+            </div>
+          </article>
         ))}
       </div>
     </section>
@@ -257,15 +343,87 @@ const publicCharCount = SHOWCASE_CHARACTERS.length;
     </div>
   </div>
 
+  <!-- Vertical Comic Reader Modal -->
+  <div
+    id="comic-reader-modal"
+    class="fixed inset-0 z-50 hidden flex-col bg-[#050811]/92 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="comic-reader-title"
+  >
+    <div class="shrink-0 border-b border-[#23304a] bg-[#090d16]/95 px-4 sm:px-6 py-3">
+      <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="comic-reader-title" class="text-base sm:text-lg font-serif font-semibold text-slate-100 truncate"></h2>
+          <p id="comic-reader-meta" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <a
+            id="comic-reader-source"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg text-xs text-sky-300 border border-[#23304a] bg-[#111827] hover:border-sky-500/50 transition-colors"
+          >
+            查看原帖 ↗
+          </a>
+          <button
+            id="comic-reader-close"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs text-slate-200 border border-[#23304a] bg-[#111827] hover:border-slate-500 transition-colors"
+          >
+            关闭
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="comic-reader-scroll" class="flex-1 overflow-y-auto px-3 sm:px-6 py-6">
+      <div id="comic-reader-pages" class="max-w-2xl mx-auto space-y-4"></div>
+      <div id="comic-reader-footer" class="max-w-2xl mx-auto mt-8 pt-6 border-t border-[#23304a]/70 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+        <span>已读完 · 喜欢请前往原帖支持作者</span>
+        <div class="flex items-center gap-3">
+          <a
+            id="comic-reader-source-bottom"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-sky-300 hover:text-sky-200 hover:underline"
+          >
+            查看原帖 ↗
+          </a>
+          <button
+            id="comic-reader-top"
+            type="button"
+            class="px-2.5 py-1 rounded-md border border-[#23304a] bg-[#111827] text-slate-300 hover:text-white transition-colors"
+          >
+            回到顶部
+          </button>
+          <button
+            id="comic-reader-close-bottom"
+            type="button"
+            class="px-2.5 py-1 rounded-md border border-[#23304a] bg-[#111827] text-slate-300 hover:text-white transition-colors"
+          >
+            关闭阅读
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="application/json" id="showcase-public-comics" set:html={JSON.stringify(SHOWCASE_COMICS)}></script>
   <script type="application/json" id="showcase-private-payload" set:html={JSON.stringify(privateShowcasePayload)}></script>
 
   <script is:inline>
     (function () {
       const TOKEN_STORAGE_KEY = 'unendev_pool_token';
       const payloadEl = document.getElementById('showcase-private-payload');
+      const publicComicsEl = document.getElementById('showcase-public-comics');
       const countsEl = document.getElementById('showcase-summary-counts');
       const sectionEl = document.getElementById('characters-section');
       const gridEl = document.getElementById('characters-grid');
+      const comicsSectionEl = document.getElementById('comics-section');
+      const comicsGridEl = document.getElementById('comics-grid');
       const unlockToggle = document.getElementById('showcase-unlock-toggle');
       const unlockForm = document.getElementById('showcase-unlock-form');
       const passInput = document.getElementById('showcase-passphrase');
@@ -274,9 +432,33 @@ const publicCharCount = SHOWCASE_CHARACTERS.length;
       const unlockedBar = document.getElementById('showcase-unlocked-bar');
       const lockBtn = document.getElementById('showcase-lock-btn');
 
+      const readerModal = document.getElementById('comic-reader-modal');
+      const readerTitleEl = document.getElementById('comic-reader-title');
+      const readerMetaEl = document.getElementById('comic-reader-meta');
+      const readerSourceEl = document.getElementById('comic-reader-source');
+      const readerSourceBottomEl = document.getElementById('comic-reader-source-bottom');
+      const readerCloseBtn = document.getElementById('comic-reader-close');
+      const readerCloseBottomBtn = document.getElementById('comic-reader-close-bottom');
+      const readerTopBtn = document.getElementById('comic-reader-top');
+      const readerScrollEl = document.getElementById('comic-reader-scroll');
+      const readerPagesEl = document.getElementById('comic-reader-pages');
+
       let payload = null;
       try {
         payload = JSON.parse(payloadEl ? payloadEl.textContent : 'null');
+      } catch (_) {}
+
+      const comicRegistry = new Map();
+      const privateComicIds = new Set();
+      let previousBodyOverflow = '';
+
+      try {
+        const pubComics = JSON.parse(publicComicsEl ? publicComicsEl.textContent : '[]');
+        if (Array.isArray(pubComics)) {
+          pubComics.forEach((comic) => {
+            if (comic && comic.id) comicRegistry.set(String(comic.id), comic);
+          });
+        }
       } catch (_) {}
 
       function b64ToBytes(b64) {
@@ -323,24 +505,44 @@ const publicCharCount = SHOWCASE_CHARACTERS.length;
         return JSON.parse(new TextDecoder().decode(decryptedBuf));
       }
 
-      function updateCounts(privateCharCount) {
+      function updateCounts(privateCharCount, privateComicCount) {
         if (!countsEl) return;
         const recent = Number(countsEl.dataset.recent || 0);
         const featured = Number(countsEl.dataset.featured || 0);
         const pubChars = Number(countsEl.dataset.publicChars || 0);
+        const pubComics = Number(countsEl.dataset.publicComics || 0);
+        const comicLabel = String(countsEl.dataset.comicLabel || '绘卷');
         const books = Number(countsEl.dataset.books || 0);
-        const totalChars = pubChars + privateCharCount;
+        const totalChars = pubChars + (Number(privateCharCount) || 0);
+        const totalComics = pubComics + (Number(privateComicCount) || 0);
         const parts = [`${recent} 首最近在听`, `${featured} 首精选`];
         if (totalChars > 0) parts.push(`${totalChars} 位佳人`);
+        if (totalComics > 0) parts.push(`${totalComics} 篇${comicLabel}`);
         parts.push(`${books} 本藏书`);
         countsEl.textContent = parts.join(' · ');
       }
 
       function buildCharacterCard(char) {
+        const isImageModal = !/^https?:\/\//i.test(String(char.url || ''));
         const a = document.createElement('a');
         a.href = String(char.url || '#');
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
+        if (!isImageModal) {
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        } else {
+          a.addEventListener('click', (e) => {
+            if (typeof window.openMediaLightbox === 'function') {
+              e.preventDefault();
+              window.openMediaLightbox({
+                kind: 'image',
+                src: String(char.image || char.url || ''),
+                alt: `${char.name || ''}（${char.work || ''}）`,
+                title: `${char.name || ''}${char.work ? ` · 《${char.work}》` : ''}`,
+                badge: 'IMG',
+              });
+            }
+          });
+        }
         a.dataset.privateItem = '1';
         a.className = 'group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors';
 
@@ -410,27 +612,247 @@ const publicCharCount = SHOWCASE_CHARACTERS.length;
         return a;
       }
 
-      function clearPrivateCards() {
-        if (!gridEl) return;
-        gridEl.querySelectorAll('[data-private-item="1"]').forEach((node) => node.remove());
-        if (Number(countsEl?.dataset.publicChars || 0) === 0) {
-          sectionEl?.classList.add('hidden');
+      function buildComicCard(comic) {
+        const pages = Array.isArray(comic.pages) ? comic.pages : [];
+        const card = document.createElement('article');
+        card.setAttribute('role', 'button');
+        card.tabIndex = 0;
+        card.dataset.privateItem = '1';
+        card.dataset.comicId = String(comic.id || '');
+        card.className = 'group flex gap-5 rounded-2xl border border-[#23304a] bg-[#111827]/60 p-4 sm:p-5 hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70';
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'w-28 sm:w-32 shrink-0 aspect-[3/4] rounded-xl overflow-hidden border border-[#23304a] bg-[#090d16]';
+        const img = document.createElement('img');
+        img.src = String(comic.cover || pages[0] || '');
+        img.alt = `${comic.title || ''} 封面`;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.className = 'w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-500';
+        thumbWrap.appendChild(img);
+
+        const rightCol = document.createElement('div');
+        rightCol.className = 'flex flex-col justify-between min-w-0 flex-1';
+
+        const topBlock = document.createElement('div');
+        const headerRow = document.createElement('div');
+        headerRow.className = 'flex flex-wrap items-baseline justify-between gap-2';
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'flex items-center gap-2 min-w-0';
+        const h3 = document.createElement('h3');
+        h3.className = 'text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors line-clamp-1';
+        h3.textContent = String(comic.title || '');
+        const badge = document.createElement('span');
+        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0';
+        badge.textContent = '仅站长可见';
+        titleWrap.appendChild(h3);
+        titleWrap.appendChild(badge);
+        const pageCountSpan = document.createElement('span');
+        pageCountSpan.className = 'text-xs font-mono text-slate-500 shrink-0';
+        pageCountSpan.textContent = `${pages.length} 页`;
+        headerRow.appendChild(titleWrap);
+        headerRow.appendChild(pageCountSpan);
+
+        const metaP = document.createElement('p');
+        metaP.className = 'text-xs text-slate-400 mt-1';
+        const metaParts = [comic.author, comic.sourceLabel].filter(Boolean);
+        metaP.textContent = metaParts.join(' · ');
+
+        const noteP = document.createElement('p');
+        noteP.className = 'text-sm text-slate-300 leading-relaxed mt-3 line-clamp-3';
+        noteP.textContent = String(comic.note || '');
+
+        topBlock.appendChild(headerRow);
+        topBlock.appendChild(metaP);
+        topBlock.appendChild(noteP);
+
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'flex flex-wrap items-center justify-between gap-2 mt-4';
+        const tagsDiv = document.createElement('div');
+        tagsDiv.className = 'flex flex-wrap gap-1.5';
+        const tags = Array.isArray(comic.tags) ? comic.tags : [];
+        tags.forEach((tag) => {
+          const span = document.createElement('span');
+          span.className = 'px-2 py-0.5 rounded-md text-[11px] text-slate-400 bg-slate-800/70 border border-[#23304a]';
+          span.textContent = String(tag);
+          tagsDiv.appendChild(span);
+        });
+
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'flex items-center gap-3 shrink-0';
+        if (comic.sourceUrl) {
+          const srcLink = document.createElement('a');
+          srcLink.href = String(comic.sourceUrl);
+          srcLink.target = '_blank';
+          srcLink.rel = 'noopener noreferrer';
+          srcLink.dataset.stopCard = '1';
+          srcLink.className = 'text-xs text-slate-400 hover:text-sky-300 transition-colors';
+          srcLink.textContent = '原帖 ↗';
+          actionsDiv.appendChild(srcLink);
         }
-        updateCounts(0);
+        const readSpan = document.createElement('span');
+        readSpan.className = 'text-xs text-sky-300 shrink-0';
+        readSpan.textContent = '展开阅读 →';
+        actionsDiv.appendChild(readSpan);
+
+        bottomRow.appendChild(tagsDiv);
+        bottomRow.appendChild(actionsDiv);
+        rightCol.appendChild(topBlock);
+        rightCol.appendChild(bottomRow);
+        card.appendChild(thumbWrap);
+        card.appendChild(rightCol);
+        return card;
+      }
+
+      function openComicReader(comicId) {
+        const comic = comicRegistry.get(String(comicId || ''));
+        if (!comic || !readerModal || !readerPagesEl) return;
+        const pages = Array.isArray(comic.pages) ? comic.pages : [];
+        if (readerTitleEl) readerTitleEl.textContent = String(comic.title || '');
+        if (readerMetaEl) {
+          const parts = [];
+          if (comic.author) parts.push(`作者：${comic.author}`);
+          if (comic.sourceLabel) parts.push(String(comic.sourceLabel));
+          parts.push(`共 ${pages.length} 页`);
+          readerMetaEl.textContent = parts.join(' · ');
+        }
+        [readerSourceEl, readerSourceBottomEl].forEach((el) => {
+          if (!el) return;
+          if (comic.sourceUrl) {
+            el.href = String(comic.sourceUrl);
+            el.classList.remove('hidden');
+          } else {
+            el.href = '#';
+            el.classList.add('hidden');
+          }
+        });
+
+        readerPagesEl.textContent = '';
+        pages.forEach((src, index) => {
+          const figure = document.createElement('figure');
+          figure.className = 'space-y-1.5';
+          const img = document.createElement('img');
+          img.src = String(src);
+          img.alt = `${comic.title || ''} 第 ${index + 1} 页`;
+          img.loading = index < 2 ? 'eager' : 'lazy';
+          img.decoding = 'async';
+          img.className = 'w-full h-auto rounded-xl border border-[#23304a]/80 bg-[#090d16]';
+          const caption = document.createElement('figcaption');
+          caption.className = 'text-center text-[11px] font-mono text-slate-500';
+          caption.textContent = `${index + 1} / ${pages.length}`;
+          figure.appendChild(img);
+          figure.appendChild(caption);
+          readerPagesEl.appendChild(figure);
+        });
+
+        previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        readerModal.classList.remove('hidden');
+        readerModal.classList.add('flex');
+        if (readerScrollEl) readerScrollEl.scrollTop = 0;
+        readerCloseBtn?.focus();
+      }
+
+      function closeComicReader() {
+        if (!readerModal || readerModal.classList.contains('hidden')) return;
+        readerModal.classList.add('hidden');
+        readerModal.classList.remove('flex');
+        document.body.style.overflow = previousBodyOverflow;
+      }
+
+      function clearPrivateCards() {
+        if (gridEl) {
+          gridEl.querySelectorAll('[data-private-item="1"]').forEach((node) => node.remove());
+          if (Number(countsEl?.dataset.publicChars || 0) === 0) {
+            sectionEl?.classList.add('hidden');
+          }
+        }
+        if (comicsGridEl) {
+          comicsGridEl.querySelectorAll('[data-private-item="1"]').forEach((node) => node.remove());
+          if (Number(countsEl?.dataset.publicComics || 0) === 0) {
+            comicsSectionEl?.classList.add('hidden');
+          }
+        }
+        privateComicIds.forEach((id) => comicRegistry.delete(id));
+        privateComicIds.clear();
+        updateCounts(0, 0);
       }
 
       function renderUnlocked(data) {
         const chars = Array.isArray(data && data.characters) ? data.characters : [];
+        const comics = Array.isArray(data && data.comics) ? data.comics : [];
         clearPrivateCards();
         if (gridEl && chars.length > 0) {
           chars.forEach((char) => gridEl.appendChild(buildCharacterCard(char)));
           sectionEl?.classList.remove('hidden');
-          updateCounts(chars.length);
         }
+        if (comicsGridEl && comics.length > 0) {
+          comics.forEach((comic) => {
+            if (comic && comic.id) {
+              const cid = String(comic.id);
+              comicRegistry.set(cid, comic);
+              privateComicIds.add(cid);
+            }
+            comicsGridEl.appendChild(buildComicCard(comic));
+          });
+          comicsSectionEl?.classList.remove('hidden');
+        }
+        updateCounts(chars.length, comics.length);
         unlockToggle?.classList.add('hidden');
         unlockForm?.classList.add('hidden');
         unlockedBar?.classList.remove('hidden');
       }
+
+      gridEl?.addEventListener('click', (e) => {
+        const target = e.target;
+        if (!(target instanceof Element)) return;
+        const link = target.closest('[data-lightbox-src]');
+        if (!link || typeof window.openMediaLightbox !== 'function') return;
+        e.preventDefault();
+        window.openMediaLightbox({
+          kind: 'image',
+          src: link.getAttribute('data-lightbox-src') || '',
+          alt: link.getAttribute('data-lightbox-title') || '',
+          title: link.getAttribute('data-lightbox-title') || '图片查看器',
+          badge: 'IMG',
+        });
+      });
+
+      comicsGridEl?.addEventListener('click', (e) => {
+        const target = e.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest('a[href], [data-stop-card="1"]')) return;
+        const card = target.closest('[data-comic-id]');
+        if (card) openComicReader(card.getAttribute('data-comic-id'));
+      });
+
+      comicsGridEl?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const target = e.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest('a[href], [data-stop-card="1"]')) return;
+        const card = target.closest('[data-comic-id]');
+        if (card) {
+          e.preventDefault();
+          openComicReader(card.getAttribute('data-comic-id'));
+        }
+      });
+
+      readerCloseBtn?.addEventListener('click', closeComicReader);
+      readerCloseBottomBtn?.addEventListener('click', closeComicReader);
+      readerTopBtn?.addEventListener('click', () => {
+        if (readerScrollEl) readerScrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      readerScrollEl?.addEventListener('click', (e) => {
+        if (e.target === readerScrollEl || e.target === readerPagesEl) {
+          closeComicReader();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && readerModal && !readerModal.classList.contains('hidden')) {
+          closeComicReader();
+        }
+      });
 
       unlockToggle?.addEventListener('click', () => {
         unlockForm?.classList.toggle('hidden');
