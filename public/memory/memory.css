@@ -694,7 +694,9 @@ html, body {
   gap: 10px;
 }
 
-.srs-mobile-filter-toggle {
+.srs-mobile-filter-toggle,
+.srs-mobile-note-toggle-btn,
+.srs-mobile-note-collapse-btn {
   display: none;
 }
 
@@ -1137,7 +1139,10 @@ html, body {
 /* 仅窄屏或竖屏移动端才收到底部胶囊悬浮栏 */
 @media (max-width: 599px), (max-width: 980px) and (orientation: portrait) {
   body.srs-mobile-speed-lock .memory-main {
-    padding-bottom: 148px;
+    padding-bottom: 74px;
+  }
+  body.srs-mobile-speed-lock.srs-mobile-note-expanded .memory-main {
+    padding-bottom: 184px;
   }
   .srs-speed-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -1149,16 +1154,68 @@ html, body {
     bottom: max(10px, env(safe-area-inset-bottom));
     top: auto;
     z-index: 300;
-    padding: 8px 10px;
-    gap: 0;
+    padding: 8px 10px 10px;
+    gap: 6px;
     border-radius: 14px;
     background: rgba(25, 26, 36, 0.96);
     border: 1px solid rgba(139, 233, 253, 0.38);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
   }
-  .srs-side-dock .srs-side-dock-head,
+  .srs-inline-note-box.srs-side-dock.srs-dock-collapsed {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: auto;
+    max-width: calc(100vw - 24px);
+    padding: 0;
+    gap: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .srs-side-dock.srs-dock-collapsed .srs-mobile-note-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 18px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent-cyan);
+    background: rgba(25, 26, 36, 0.95);
+    border: 1px solid rgba(139, 233, 253, 0.45);
+    border-radius: 999px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .srs-side-dock.srs-dock-collapsed .srs-mobile-note-toggle-btn:active {
+    transform: scale(0.98);
+  }
+  .srs-side-dock.srs-dock-collapsed .srs-side-dock-head,
+  .srs-side-dock.srs-dock-collapsed .srs-dock-body,
+  .srs-side-dock .srs-side-dock-sub,
   .srs-side-dock .srs-side-dock-hint {
     display: none;
+  }
+  .srs-side-dock:not(.srs-dock-collapsed) .srs-side-dock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .srs-side-dock:not(.srs-dock-collapsed) .srs-mobile-note-collapse-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    cursor: pointer;
   }
   .srs-side-dock .srs-dock-body {
     display: grid;

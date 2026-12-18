@@ -22,6 +22,18 @@ export interface ShowcaseCharacter {
   aspect?: 'landscape' | 'portrait';
 }
 
+export interface ShowcaseComic {
+  id: string;
+  title: string;
+  author: string;
+  cover: string;
+  pages: string[];
+  sourceUrl: string;
+  sourceLabel: string;
+  tags: string[];
+  note: string;
+}
+
 export interface ShowcaseBook {
   id: string;
   title: string;
@@ -61,6 +73,27 @@ export const FEATURED_TRACKS: ShowcaseTrack[] = [
 ];
 
 export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [];
+
+export const SHOWCASE_COMICS: ShowcaseComic[] = [
+  {
+    id: 'ts-sun-princess',
+    title: '兄弟你TS成王女不能白TS了是吧',
+    author: '鸢尾属爱丽丝',
+    cover: '/images/showcase/comics/ts-sun-princess/p1.jpg',
+    pages: [
+      '/images/showcase/comics/ts-sun-princess/p1.jpg',
+      '/images/showcase/comics/ts-sun-princess/p2.jpg',
+      '/images/showcase/comics/ts-sun-princess/p3.jpg',
+      '/images/showcase/comics/ts-sun-princess/p4.jpg',
+      '/images/showcase/comics/ts-sun-princess/p5.jpg',
+      '/images/showcase/comics/ts-sun-princess/p6.jpg',
+    ],
+    sourceUrl: 'https://www.xiaoheihe.cn/app/bbs/link/199627238',
+    sourceLabel: '小黑盒原帖',
+    tags: ['骑马与砍杀', '十字军之王', '人设', '脑洞'],
+    note: '穿越西幻后觉醒骑砍系统，兄弟血脉返祖成自带「英雄单位」特性的前朝【日轮王女】。把骑砍的不死、越狱刷第纳尔和十字军之王的宣称机制揉进人设里，画风讨喜，反杀收尾也很有意思。',
+  },
+];
 
 export const SHOWCASE_BOOKS: ShowcaseBook[] = [
   {

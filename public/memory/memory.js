@@ -725,6 +725,8 @@
     sessionSkippedOrder: {},
     sessionSkipSeq: 0,
     mobileFiltersCollapsed: false,
+    mobileNoteExpanded: false,
+    mobileNoteDismissed: false,
     cardStartedAt: 0,
     cardElapsedSeconds: 0,
     timerId: null,
@@ -1431,11 +1433,47 @@
     if (!card) {
       state.inlineNoteCardId = null;
       state.inlineNoteDraft = '';
+      state.mobileNoteExpanded = false;
+      state.mobileNoteDismissed = false;
       return;
     }
     if (state.inlineNoteCardId !== card.id) {
       state.inlineNoteCardId = card.id;
       state.inlineNoteDraft = String(card.note || '');
+      state.mobileNoteExpanded = false;
+      state.mobileNoteDismissed = false;
+    }
+  }
+
+  function hasUnsavedNoteDraft(card) {
+    if (!card) return false;
+    const draft = String(state.inlineNoteDraft || '').trim();
+    const saved = String(card.note || '').trim();
+    return Boolean(draft) && draft !== saved;
+  }
+
+  function isMobileNoteExpanded(card) {
+    if (!isBottomDockViewport()) return true;
+    if (state.mobileNoteExpanded) return true;
+    return !state.mobileNoteDismissed && hasUnsavedNoteDraft(card);
+  }
+
+  function getMobileNoteToggleLabel(card) {
+    if (hasUnsavedNoteDraft(card)) return '展开笔记 / 口述 · 有草稿';
+    if (String(card?.note || '').trim()) return '展开笔记 / 口述 · 已有笔记';
+    return '展开笔记 / 口述';
+  }
+
+  function syncMobileNoteDockDom(card) {
+    const dock = document.getElementById('srs-side-dock');
+    const expanded = isMobileNoteExpanded(card);
+    if (dock) {
+      dock.classList.toggle('srs-dock-collapsed', !expanded);
+    }
+    const toggleBtn = document.getElementById('btn-srs-mobile-note-expand');
+    if (toggleBtn) {
+      toggleBtn.textContent = getMobileNoteToggleLabel(card);
+      toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     }
   }
 
@@ -1446,6 +1484,9 @@
       ? '直接粘贴你的笔记，或语音/打字口述思路与卡点...'
       : '写下你的口述思路或疑问，保存后待助手回写处理...';
     const existingNote = String(card?.note || '').trim();
+    const expanded = isMobileNoteExpanded(card);
+    const collapsedCls = expanded ? '' : ' srs-dock-collapsed';
+    const toggleLabel = getMobileNoteToggleLabel(card);
     const actionsHtml = isSpeedDue
       ? `
         <div class="srs-side-dock-actions">
@@ -1463,10 +1504,12 @@
       : (state.viewMode === 'due' ? '点左侧 1/2/3/4 评分时也会自动带存笔记' : '保存笔记后立即同步本地词库');
 
     return `
-      <aside class="srs-inline-note-box srs-side-dock" aria-label="${title}">
+      <aside id="srs-side-dock" class="srs-inline-note-box srs-side-dock${collapsedCls}" aria-label="${title}">
+        <button id="btn-srs-mobile-note-expand" class="srs-mobile-note-toggle-btn" type="button" aria-expanded="${expanded ? 'true' : 'false'}">${toggleLabel}</button>
         <div class="srs-side-dock-head">
           <span class="srs-side-dock-title">${title}</span>
           <span class="srs-side-dock-sub">侧边悬浮</span>
+          <button id="btn-srs-mobile-note-collapse" class="srs-mobile-note-collapse-btn" type="button">收起</button>
         </div>
         <div class="srs-dock-body">
           <textarea id="srs-inline-note-input" class="srs-inline-note-input" rows="8" placeholder="${placeholder}">${escapeHtml(state.inlineNoteDraft)}</textarea>
@@ -1484,9 +1527,27 @@
       const btn = document.getElementById('btn-srs-mobile-filter-toggle');
       if (bar) bar.classList.toggle('srs-filters-collapsed', state.mobileFiltersCollapsed);
       if (btn) btn.textContent = state.mobileFiltersCollapsed ? `展开筛选 (${activeSubject})` : '收起筛选';
-      syncMobileViewportLock(Boolean(card));
+      syncMobileViewportLock(Boolean(card), card);
     });
     const inlineInput = document.getElementById('srs-inline-note-input');
+    document.getElementById('btn-srs-mobile-note-expand')?.addEventListener('click', () => {
+      state.mobileNoteExpanded = true;
+      state.mobileNoteDismissed = false;
+      syncMobileNoteDockDom(card);
+      syncMobileViewportLock(Boolean(card), card);
+      if (inlineInput) {
+        inlineInput.focus();
+        const len = inlineInput.value.length;
+        inlineInput.setSelectionRange(len, len);
+        inlineInput.scrollTop = inlineInput.scrollHeight;
+      }
+    });
+    document.getElementById('btn-srs-mobile-note-collapse')?.addEventListener('click', () => {
+      state.mobileNoteExpanded = false;
+      state.mobileNoteDismissed = true;
+      syncMobileNoteDockDom(card);
+      syncMobileViewportLock(Boolean(card), card);
+    });
     inlineInput?.addEventListener('focus', () => {
       if (isCompactViewport()) {
         state.mobileFiltersCollapsed = true;
@@ -1504,6 +1565,10 @@
     });
     inlineInput?.addEventListener('input', (e) => {
       state.inlineNoteDraft = e.target.value;
+      if (hasUnsavedNoteDraft(card) && !state.mobileNoteExpanded) {
+        state.mobileNoteExpanded = true;
+        state.mobileNoteDismissed = false;
+      }
       if (e.target.selectionStart === e.target.value.length) {
         e.target.scrollTop = e.target.scrollHeight;
       }
@@ -1694,7 +1759,7 @@
       </div>
     `;
 
-    syncMobileViewportLock(true);
+    syncMobileViewportLock(true, c);
     bindTabEvents();
     bindAllFilterEvents();
     bindSideNoteDock(c, state.activeSubject || '双科速刷混排', { isSpeedDue: false });
@@ -1750,10 +1815,27 @@
     return window.innerWidth < 600 || (window.innerWidth <= 980 && window.innerHeight > window.innerWidth);
   }
 
-  function syncMobileViewportLock(active) {
+  function getCurrentDockCard() {
+    if (state.viewMode === 'all') {
+      const baseModeCards = (state.allCards || []).filter(matchesActiveMode);
+      const isSpeedAll = isSpeedBrushSubject(state.activeSubject);
+      const modeCards = isSpeedAll ? baseModeCards.filter(matchesSpeedType) : baseModeCards;
+      const cards = modeCards.filter(matchesAllStatus);
+      if (!cards.length) return null;
+      const idx = Math.max(0, Math.min(cards.length - 1, state.allIndex || 0));
+      return cards[idx] || null;
+    }
+    return getActiveDueList()[0] || null;
+  }
+
+  function syncMobileViewportLock(active, card = null) {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
-    const shouldLock = Boolean(active) && isBottomDockViewport();
+    const bottomDock = isBottomDockViewport();
+    const shouldLock = Boolean(active) && bottomDock;
     document.body.classList.toggle('srs-mobile-speed-lock', shouldLock);
+    const activeCard = card || (shouldLock ? getCurrentDockCard() : null);
+    const expanded = shouldLock && isMobileNoteExpanded(activeCard);
+    document.body.classList.toggle('srs-mobile-note-expanded', expanded);
   }
 
   function render() {
@@ -2019,7 +2101,7 @@
       </div>
     `;
 
-    syncMobileViewportLock(true);
+    syncMobileViewportLock(true, card);
     bindTabEvents();
     bindSideNoteDock(card, activeSubject, { isSpeedDue: speedBrush });
 
@@ -2069,10 +2151,10 @@
 
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', () => {
-      const hasDock = state.viewMode === 'all'
-        ? (state.allCards || []).length > 0
-        : getActiveDueList().length > 0;
-      syncMobileViewportLock(hasDock);
+      const activeCard = getCurrentDockCard();
+      const hasDock = Boolean(activeCard);
+      if (hasDock) syncMobileNoteDockDom(activeCard);
+      syncMobileViewportLock(hasDock, activeCard);
     });
   }
 

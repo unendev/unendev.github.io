@@ -33,13 +33,14 @@ function main() {
 
   const raw = JSON.parse(fs.readFileSync(srcPath, 'utf-8'));
   const characters = Array.isArray(raw?.characters) ? raw.characters : [];
+  const comics = Array.isArray(raw?.comics) ? raw.comics : [];
 
   const token = readPoolToken();
   const salt = crypto.randomBytes(16);
   const iv = crypto.randomBytes(12);
   const key = crypto.pbkdf2Sync(token, salt, ITERATIONS, 32, 'sha256');
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const plaintext = JSON.stringify({ characters });
+  const plaintext = JSON.stringify({ characters, comics });
   const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const authTag = cipher.getAuthTag();
   const packed = Buffer.concat([encrypted, authTag]);
@@ -56,7 +57,7 @@ function main() {
 
   fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
   fs.writeFileSync(OUT_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf-8');
-  console.log(`Encrypted ${characters.length} private showcase item(s) -> ${OUT_PATH}`);
+  console.log(`Encrypted ${characters.length} character(s) and ${comics.length} comic(s) -> ${OUT_PATH}`);
 }
 
 main();
