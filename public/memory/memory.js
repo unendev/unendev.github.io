@@ -9,7 +9,7 @@
   const SRS_REDLINE_SECONDS = 25 * 60;
   const SUBJECT_STORAGE_KEY = 'memory_active_subject';
   const STATIC_OVERLAY_STORAGE_KEY = 'memory_static_srs_overlay_v1';
-  const EXPECTED_CLIENT_VERSION = '2026-12-15b';
+  const EXPECTED_CLIENT_VERSION = '2026-12-18b';
 
   const StaticSrsEngine = (function () {
     const DAILY_REVIEW_CAP = 12;
@@ -685,11 +685,14 @@
   })();
 
   const ARCHIVED_HIDDEN_SUBJECTS = new Set(['all', '2026新卷选填盲测', '数学一', '408']);
+  const POLITICS_LEGACY_REDIRECTS = new Set(['政治-知识卡片', '政治-还原框架']);
 
   function loadSavedSubject() {
     try {
       const saved = localStorage.getItem(SUBJECT_STORAGE_KEY);
-      return !saved || ARCHIVED_HIDDEN_SUBJECTS.has(saved) ? '双科速刷混排' : saved;
+      if (!saved || ARCHIVED_HIDDEN_SUBJECTS.has(saved)) return '双科速刷混排';
+      if (POLITICS_LEGACY_REDIRECTS.has(saved)) return '政治-肖四速刷';
+      return saved;
     } catch (_) {
       return '双科速刷混排';
     }
@@ -1785,8 +1788,6 @@
     const metricVal = (stObj) => (state.viewMode === 'due' ? stObj.dueCount : stObj.totalCount);
     const math408GroupCount = metricVal(mixedMeta);
 
-    const polKnowledgeStat = findSubjStat('政治-知识卡片');
-    const polFrameworkStat = findSubjStat('政治-还原框架');
     const polX4FrqStat = findSubjStat('政治-肖四大题');
     const polX4McqStat = findSubjStat('政治-肖四速刷');
     const polLegacyStat = findSubjStat('政治');
@@ -1797,7 +1798,7 @@
     const standaloneSubjects = subjectsList.filter(s => !isMath408GroupSubject(s.name) && !isPoliticsGroupSubject(s.name));
     const subjectButtonsHtml = [
       `<button class="srs-subject-btn srs-subject-btn-mixed ${isMath408Group ? 'active' : ''}" data-subject="双科速刷混排" type="button">数一 + 408 (${math408GroupCount})</button>`,
-      `<button class="srs-subject-btn ${isPoliticsGroup ? 'active' : ''}" data-subject="政治-知识卡片" type="button">政治 (${polGroupCount})</button>`,
+      `<button class="srs-subject-btn ${isPoliticsGroup ? 'active' : ''}" data-subject="政治-肖四速刷" type="button">政治 (${polGroupCount})</button>`,
       ...standaloneSubjects.map(stObj => {
         const name = escapeHtml(stObj.name);
         const val = metricVal(stObj);
@@ -1809,11 +1810,9 @@
     const politicsScopeBarHtml = isPoliticsGroup ? `
       <div class="srs-speed-stage-bar" role="tablist" aria-label="政治内部子分类">
         <span class="srs-filter-label">范围：</span>
-        <button class="srs-subject-btn ${activeSubject === '政治-知识卡片' ? 'active' : ''}" data-subject="政治-知识卡片" type="button">知识路线图 (${metricVal(polKnowledgeStat)})</button>
-        <button class="srs-subject-btn ${activeSubject === '政治-还原框架' ? 'active' : ''}" data-subject="政治-还原框架" type="button">考点还原框架 (${metricVal(polFrameworkStat)})</button>
-        <button class="srs-subject-btn ${activeSubject === '政治-肖四大题' ? 'active' : ''}" data-subject="政治-肖四大题" type="button">肖四大题实战 (${metricVal(polX4FrqStat)})</button>
         <button class="srs-subject-btn ${activeSubject === '政治-肖四速刷' ? 'active' : ''}${metricVal(polX4McqStat) === 0 ? ' srs-subject-btn-muted' : ''}" data-subject="政治-肖四速刷" type="button">肖四选择速刷 (${metricVal(polX4McqStat)})</button>
         <button class="srs-subject-btn ${activeSubject === '政治' ? 'active' : ''}" data-subject="政治" type="button">肖八错题 (${metricVal(polLegacyStat)})</button>
+        <button class="srs-subject-btn ${activeSubject === '政治-肖四大题' ? 'active' : ''}" data-subject="政治-肖四大题" type="button">肖四大题实战 (${metricVal(polX4FrqStat)})</button>
       </div>
     ` : '';
 
