@@ -67,6 +67,105 @@ import vaultPayload from '../../data/private-vault.json';
       padding: 0.75rem 0.9rem;
       font-size: 0.82rem;
     }
+    #vault-item-body .vault-sec {
+      content-visibility: auto;
+      contain-intrinsic-size: 1px 480px;
+    }
+    #vault-item-body h2,
+    #vault-item-body h3 {
+      scroll-margin-top: 16px;
+    }
+    .vault-toc-box {
+      margin-bottom: 1.5rem;
+      border: 1px solid #23304a;
+      border-radius: 0.75rem;
+      background: rgba(9, 13, 22, 0.75);
+      padding: 0.65rem 0.9rem;
+    }
+    .vault-toc-box summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      user-select: none;
+    }
+    .vault-toc-list {
+      margin-top: 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      max-height: 45vh;
+      overflow-y: auto;
+    }
+    .vault-toc-link {
+      display: block;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: #94a3b8;
+      text-decoration: none;
+      padding: 0.22rem 0.45rem;
+      border-radius: 0.4rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .vault-toc-link:hover {
+      background: rgba(56, 189, 248, 0.12);
+      color: #e2e8f0;
+    }
+    .vault-toc-link.lvl-2 {
+      color: #e2e8f0;
+      font-weight: 600;
+      margin-top: 0.2rem;
+    }
+    .vault-toc-link.lvl-3 {
+      padding-left: 1.25rem;
+      font-size: 0.78rem;
+    }
+    .vault-fab-wrap {
+      position: fixed;
+      right: 1rem;
+      bottom: 1.1rem;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.5rem;
+    }
+    .vault-fab-wrap.hidden {
+      display: none;
+    }
+    .vault-toc-popover {
+      width: min(86vw, 320px);
+      max-height: 60vh;
+      overflow-y: auto;
+      border: 1px solid #334155;
+      border-radius: 0.85rem;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      padding: 0.7rem 0.85rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .vault-toc-popover.hidden {
+      display: none;
+    }
+    .vault-fab-row {
+      display: flex;
+      gap: 0.45rem;
+    }
+    .vault-fab-btn {
+      padding: 0.45rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid #334155;
+      background: rgba(15, 23, 42, 0.94);
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .vault-fab-btn:hover {
+      border-color: #38bdf8;
+      color: #7dd3fc;
+    }
   </style>
   <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
     <header class="mb-6 pb-5 border-b border-[#23304a]/70 flex flex-wrap items-center justify-between gap-3">
@@ -143,12 +242,27 @@ import vaultPayload from '../../data/private-vault.json';
           <h2 id="vault-item-title" class="text-xl sm:text-2xl font-serif font-semibold text-slate-100 leading-snug"></h2>
           <p id="vault-item-meta" class="text-xs font-mono text-slate-400 mt-2"></p>
         </div>
+        <details id="vault-toc-inline" class="vault-toc-box hidden" open>
+          <summary>章节大纲（点击直达）</summary>
+          <nav id="vault-toc-inline-list" class="vault-toc-list" aria-label="章节大纲"></nav>
+        </details>
         <article
           id="vault-item-body"
           class="prose prose-invert prose-slate max-w-none prose-headings:font-serif prose-headings:text-slate-100 prose-p:text-slate-300 prose-li:text-slate-300 prose-strong:text-slate-100 prose-code:text-sky-300 prose-hr:border-[#23304a]"
         ></article>
       </div>
     </section>
+  </div>
+
+  <div id="vault-fab-wrap" class="vault-fab-wrap hidden">
+    <div id="vault-toc-popover" class="vault-toc-popover hidden">
+      <div class="text-xs font-semibold text-slate-200 pb-2 mb-1 border-b border-[#1e293b]">快速跳转目录</div>
+      <nav id="vault-toc-popover-list" class="vault-toc-list" aria-label="悬浮章节目录"></nav>
+    </div>
+    <div class="vault-fab-row">
+      <button id="vault-toc-toggle-btn" type="button" class="vault-fab-btn">目录</button>
+      <button id="vault-top-btn" type="button" class="vault-fab-btn">顶部</button>
+    </div>
   </div>
 
   <script type="application/json" id="vault-encrypted-payload" set:html={JSON.stringify(vaultPayload)}></script>
@@ -232,11 +346,56 @@ import vaultPayload from '../../data/private-vault.json';
         return JSON.parse(dec.decode(decryptedBuf));
       }
 
-      function renderItem(item) {
+      function buildToc() {
+        const tocInline = document.getElementById('vault-toc-inline');
+        const tocInlineList = document.getElementById('vault-toc-inline-list');
+        const fabWrap = document.getElementById('vault-fab-wrap');
+        const tocPopover = document.getElementById('vault-toc-popover');
+        const tocPopoverList = document.getElementById('vault-toc-popover-list');
+        if (!bodyEl || !tocInline || !tocInlineList || !fabWrap || !tocPopoverList) return;
+
+        const headings = Array.from(bodyEl.querySelectorAll('h2, h3'));
+        tocInlineList.innerHTML = '';
+        tocPopoverList.innerHTML = '';
+        if (tocPopover) tocPopover.classList.add('hidden');
+
+        if (headings.length < 2) {
+          tocInline.classList.add('hidden');
+          fabWrap.classList.add('hidden');
+          return;
+        }
+
+        headings.forEach((h, idx) => {
+          if (!h.id) h.id = `vault-h-${idx + 1}`;
+          const lvl = h.tagName.toLowerCase() === 'h2' ? 'lvl-2' : 'lvl-3';
+          const text = (h.textContent || '').trim();
+          const makeLink = (closePopover) => {
+            const a = document.createElement('a');
+            a.href = `#${h.id}`;
+            a.className = `vault-toc-link ${lvl}`;
+            a.textContent = text;
+            a.addEventListener('click', (e) => {
+              e.preventDefault();
+              h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              if (closePopover && tocPopover) tocPopover.classList.add('hidden');
+            });
+            return a;
+          };
+          tocInlineList.appendChild(makeLink(false));
+          tocPopoverList.appendChild(makeLink(true));
+        });
+
+        tocInline.classList.remove('hidden');
+        fabWrap.classList.remove('hidden');
+      }
+
+      function renderItem(item, shouldScrollTop = false) {
         if (!item) return;
         if (titleEl) titleEl.textContent = item.title || '';
         if (metaEl) metaEl.textContent = item.date ? `归档于 ${item.date.slice(0, 10)}` : '';
         if (bodyEl) bodyEl.innerHTML = item.html || '';
+        buildToc();
+        if (shouldScrollTop) window.scrollTo({ top: 0, behavior: 'auto' });
       }
 
       function showUnlocked(data) {
@@ -265,7 +424,7 @@ import vaultPayload from '../../data/private-vault.json';
                   ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/40'
                   : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-[#111827] text-slate-300 border border-[#23304a]';
               });
-              renderItem(it);
+              renderItem(it, true);
             });
             tabsEl.appendChild(btn);
           });
@@ -292,10 +451,20 @@ import vaultPayload from '../../data/private-vault.json';
         }
       });
 
+      document.getElementById('vault-toc-toggle-btn')?.addEventListener('click', () => {
+        document.getElementById('vault-toc-popover')?.classList.toggle('hidden');
+      });
+      document.getElementById('vault-top-btn')?.addEventListener('click', () => {
+        document.getElementById('vault-toc-popover')?.classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
       lockBtn?.addEventListener('click', () => {
         try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
         if (passInput) passInput.value = '';
         if (bodyEl) bodyEl.innerHTML = '';
+        document.getElementById('vault-fab-wrap')?.classList.add('hidden');
+        document.getElementById('vault-toc-popover')?.classList.add('hidden');
         contentView?.classList.add('hidden');
         lockBtn?.classList.add('hidden');
         lockView?.classList.remove('hidden');
