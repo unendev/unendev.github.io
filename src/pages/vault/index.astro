@@ -4,6 +4,70 @@ import vaultPayload from '../../data/private-vault.json';
 ---
 
 <BaseLayout title="私密备忘" description="加密个人速查" noindex={true}>
+  <link rel="stylesheet" href="/memory/vendor/katex/katex.min.css" />
+  <style is:global>
+    #vault-item-body .vault-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 1rem 0;
+      border: 1px solid #23304a;
+      border-radius: 0.75rem;
+    }
+    #vault-item-body .vault-table-wrap table {
+      width: 100%;
+      margin: 0;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    #vault-item-body .vault-table-wrap th,
+    #vault-item-body .vault-table-wrap td {
+      padding: 0.5rem 0.65rem;
+      border: 1px solid #1e293b;
+      vertical-align: top;
+      text-align: left;
+    }
+    #vault-item-body .vault-table-wrap thead th {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    #vault-item-body .vault-table-wrap tbody tr:nth-child(even) td {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    #vault-item-body .vault-task-item {
+      list-style: none;
+      margin-left: -1.1rem;
+    }
+    #vault-item-body .vault-task-item input[type="checkbox"] {
+      margin-right: 0.45rem;
+      accent-color: #38bdf8;
+      vertical-align: middle;
+    }
+    #vault-item-body .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    #vault-item-body blockquote {
+      border-left: 3px solid #38bdf8;
+      padding: 0.35rem 0.85rem;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 0 0.5rem 0.5rem 0;
+      color: #cbd5e1;
+      font-style: normal;
+    }
+    #vault-item-body pre {
+      overflow-x: auto;
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 0.6rem;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.82rem;
+    }
+  </style>
   <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
     <header class="mb-6 pb-5 border-b border-[#23304a]/70 flex flex-wrap items-center justify-between gap-3">
       <div>
