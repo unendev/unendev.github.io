@@ -4,7 +4,7 @@ description: "从《Sabado》让我出戏的开场，回看《米塔》如何用
 pubDate: "2026-11-13T13:06:15+08:00"
 pillar: narrative
 format: essay
-topics: []
+topics: ["游戏叙事", "情绪观察"]
 entities: ["MiSide", "Sabado", "停尸间助手", "Saiko no Sutoka"]
 tags: []
 author: "渥奇"

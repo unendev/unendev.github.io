@@ -2,8 +2,8 @@
 title: "时间感的错位，与二次元何以成为共同体：从《神代梦华谭》到《Bad Apple!!》"
 description: "一次关于时间加速、记忆压缩与文化生态的长对话整理：从七八年前的停服手游和白上吹雪出发，追问为什么有些事物隔了八年仍像昨天，以及二次元如何凭借视觉传统、虚构角色与参与式创作长成一个高度异质的跨媒介共同体。"
 pubDate: "2026-11-30T13:25:00+08:00"
-pillar: "narrative"
-format: "essay"
+pillar: narrative
+format: essay
 topics: ["数字记忆", "参与式文化", "文化社会学"]
 entities: ["神代梦华谭", "白上吹雪", "Hololive", "明日方舟：终末地", "汉斯·季默", "鸣潮", "弹丸论破", "王者荣耀", "东方Project", "VOCALOID", "初音未来", "泠鸢yousa", "MiSide", "Bad Apple!!", "Bilibili", "Niconico", "Comic Market", "Media Mix", "Participatory Culture"]
 tags: []
