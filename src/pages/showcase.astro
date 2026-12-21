@@ -3,19 +3,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { NETEASE_PROFILE, RECENT_TRACKS, FEATURED_TRACKS, SHOWCASE_BOOKS, SHOWCASE_COMICS } from '../data/showcase';
 import { SHOWCASE_CHARACTERS } from '../data/showcase';
 import privateShowcasePayload from '../data/showcase-private.json';
-const COMIC_SECTION_TITLE = '绘卷';
+const COMIC_SECTION_TITLE = '画册';
 const publicCharCount = SHOWCASE_CHARACTERS.length;
 const publicComicCount = SHOWCASE_COMICS.length;
 ---
 
-<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听、精选歌曲、绘卷收藏与藏书。">
+<BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听、精选歌曲、画册收藏与藏书。">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
     <header class="mb-10 pb-6 border-b border-[#23304a]/70">
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">橱窗</h1>
           <p class="text-sm text-slate-400 mt-2">
-            不写成长篇议论，只把最近在听的歌、精选单曲、偏爱的漫画人设与绘卷、在读的小说放在这里。
+            不写成长篇议论，只把最近在听的歌、精选单曲、偏爱的漫画与画册、在读的小说放在这里。
           </p>
         </div>
         <span
@@ -28,7 +28,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
           data-comic-label={COMIC_SECTION_TITLE}
           data-books={SHOWCASE_BOOKS.length}
         >
-          {RECENT_TRACKS.length} 首最近在听 · {FEATURED_TRACKS.length} 首精选{publicCharCount > 0 ? ` · ${publicCharCount} 位佳人` : ''}{publicComicCount > 0 ? ` · ${publicComicCount} 篇${COMIC_SECTION_TITLE}` : ''} · {SHOWCASE_BOOKS.length} 本藏书
+          {RECENT_TRACKS.length} 首最近在听 · {FEATURED_TRACKS.length} 首精选{publicCharCount > 0 ? ` · ${publicCharCount} 位佳人` : ''}{publicComicCount > 0 ? ` · ${publicComicCount} 本${COMIC_SECTION_TITLE}` : ''} · {SHOWCASE_BOOKS.length} 本藏书
         </span>
       </div>
     </header>
@@ -511,13 +511,13 @@ const publicComicCount = SHOWCASE_COMICS.length;
         const featured = Number(countsEl.dataset.featured || 0);
         const pubChars = Number(countsEl.dataset.publicChars || 0);
         const pubComics = Number(countsEl.dataset.publicComics || 0);
-        const comicLabel = String(countsEl.dataset.comicLabel || '绘卷');
+        const comicLabel = String(countsEl.dataset.comicLabel || '画册');
         const books = Number(countsEl.dataset.books || 0);
         const totalChars = pubChars + (Number(privateCharCount) || 0);
         const totalComics = pubComics + (Number(privateComicCount) || 0);
         const parts = [`${recent} 首最近在听`, `${featured} 首精选`];
         if (totalChars > 0) parts.push(`${totalChars} 位佳人`);
-        if (totalComics > 0) parts.push(`${totalComics} 篇${comicLabel}`);
+        if (totalComics > 0) parts.push(`${totalComics} 本${comicLabel}`);
         parts.push(`${books} 本藏书`);
         countsEl.textContent = parts.join(' · ');
       }
