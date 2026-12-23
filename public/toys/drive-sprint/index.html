@@ -20,16 +20,14 @@
       </div>
     </div>
     <nav class="tabs" role="tablist" aria-label="练习模块">
-      <button class="tab active" data-tab="lights" role="tab" aria-selected="true">科三灯光</button>
-      <button class="tab" data-tab="s3" role="tab" aria-selected="false">科三防挂</button>
-      <button class="tab" data-tab="s4" role="tab" aria-selected="false">科四口诀</button>
-      <button class="tab" data-tab="bank" role="tab" aria-selected="false">科四全题库</button>
+      <button class="tab active" data-tab="bank" role="tab" aria-selected="true">科四全题库</button>
+      <button class="tab" data-tab="lights" role="tab" aria-selected="false">科三灯光</button>
     </nav>
   </header>
 
   <main class="main">
     <!-- TAB 1: LIGHTS -->
-    <section id="panel-lights" class="panel active" role="tabpanel">
+    <section id="panel-lights" class="panel" role="tabpanel">
       <div class="card control-card">
         <div class="row-between">
           <div>
@@ -94,66 +92,8 @@
       </div>
     </section>
 
-    <!-- TAB 2 & 3 SHARED FLASHCARD VIEW -->
-    <section id="panel-cards" class="panel" role="tabpanel">
-      <div class="card stats-card">
-        <div class="row-between">
-          <div class="section-title" id="deckTitle">科三防挂与瓷都点位</div>
-          <button class="btn-text danger" id="resetDeckBtn">重置本组进度</button>
-        </div>
-        <div class="stats-grid">
-          <div class="stat-item hard"><span class="stat-num" id="stHard">0</span><span class="stat-lbl">不会</span></div>
-          <div class="stat-item fuzzy"><span class="stat-num" id="stFuzzy">0</span><span class="stat-lbl">模糊</span></div>
-          <div class="stat-item mastered"><span class="stat-num" id="stMastered">0</span><span class="stat-lbl">稳过</span></div>
-          <div class="stat-item unseen"><span class="stat-num" id="stUnseen">0</span><span class="stat-lbl">未看</span></div>
-        </div>
-        <div class="progress-track">
-          <div class="progress-seg mastered" id="pbMastered"></div>
-          <div class="progress-seg fuzzy" id="pbFuzzy"></div>
-          <div class="progress-seg hard" id="pbHard"></div>
-        </div>
-        <div class="pill-row filter-row" id="filterRow">
-          <button class="pill active" data-filter="queue">待刷队列</button>
-          <button class="pill" data-filter="hard">只看不会</button>
-          <button class="pill" data-filter="fuzzy">只看模糊</button>
-          <button class="pill" data-filter="all">全部卡片</button>
-          <button class="pill" data-filter="mastered">已稳过</button>
-        </div>
-      </div>
-
-      <div id="cardArea">
-        <div class="card flashcard" id="flashcard" tabindex="0" role="button" aria-label="点击翻转卡片">
-          <div class="fc-head">
-            <span class="fc-cat" id="fcCat">--</span>
-            <span class="fc-index" id="fcIndex">0 / 0</span>
-          </div>
-          <div class="fc-body">
-            <div class="fc-label" id="fcSideLabel">问题</div>
-            <div class="fc-question" id="fcQuestion">--</div>
-            <div class="fc-answer" id="fcAnswer" style="display:none"></div>
-            <div class="fc-trap" id="fcTrap" style="display:none"></div>
-          </div>
-          <div class="fc-hint" id="fcHint">点击卡片或按空格查看答案</div>
-        </div>
-
-        <div class="fc-nav-row">
-          <button class="btn-secondary small" id="prevCardBtn">上一张</button>
-          <span class="muted small-txt">快捷键：空格翻面 · 1/2/3 评分 · 右方向键下一张</span>
-          <button class="btn-secondary small" id="nextCardBtn">下一张</button>
-        </div>
-      </div>
-
-      <div class="card empty-card" id="emptyCard" style="display:none">
-        <div class="section-title">当前筛选已清空</div>
-        <div class="muted" id="emptyDesc">本组待刷卡片已全部标记为稳过。</div>
-        <div style="margin-top:12px">
-          <button class="btn-secondary" id="showAllBtn">查看全部卡片</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: FULL SUBJECT 4 BANK (1623 Qs) -->
-    <section id="panel-bank" class="panel" role="tabpanel">
+    <!-- TAB 2: FULL SUBJECT 4 BANK (1623 Qs) -->
+    <section id="panel-bank" class="panel active" role="tabpanel">
       <div class="card stats-card">
         <div class="row-between">
           <div>
@@ -233,7 +173,7 @@
     </section>
   </main>
 
-  <footer class="rating-bar" id="ratingBar" style="display:none">
+  <footer class="rating-bar" id="ratingBar">
     <div class="rating-inner">
       <button class="rate-btn hard" data-rate="hard">
         <span class="rate-key">1</span>

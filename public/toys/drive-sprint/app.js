@@ -1,17 +1,12 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'drive_sprint_progress_v1';
   const THEME_KEY = 'drive_sprint_theme_v1';
   const DEADLINE = new Date('2027-02-02T23:59:59+08:00');
   const DATA = window.DRIVE_DATA;
 
   const state = {
-    tab: 'lights',
-    filter: 'queue',
-    cursor: 0,
-    flipped: false,
-    progress: loadProgress(),
+    tab: 'bank',
     // lights
     lMode: 'exam',
     lQueue: [],
@@ -21,21 +16,6 @@
     lRemain: 5,
     lResults: []
   };
-
-  function loadProgress() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch (_) {
-      return {};
-    }
-  }
-
-  function saveProgress() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
-    } catch (_) {}
-  }
 
   function showToast(msg) {
     const el = document.getElementById('toast');
@@ -63,15 +43,10 @@
     const isLights = tab === 'lights';
     const isBank = tab === 'bank';
     document.getElementById('panel-lights').classList.toggle('active', isLights);
-    document.getElementById('panel-cards').classList.toggle('active', !isLights && !isBank);
     const bankPanel = document.getElementById('panel-bank');
     if (bankPanel) bankPanel.classList.toggle('active', isBank);
-    document.getElementById('ratingBar').style.display = isLights ? 'none' : 'block';
-    if (!isLights && !isBank) {
-      state.cursor = 0;
-      state.flipped = false;
-      renderDeck();
-    } else if (isBank && window.BANK_UI) {
+    document.getElementById('ratingBar').style.display = isBank ? 'block' : 'none';
+    if (isBank && window.BANK_UI) {
       window.BANK_UI.onShow();
     }
   }
@@ -293,207 +268,20 @@
     });
   });
 
-  // ===== FLASHCARD ENGINE =====
-  function currentDeck() {
-    return state.tab === 's3' ? DATA.s3 : DATA.s4;
-  }
-
-  function cardStatus(id) {
-    return state.progress[id] || 'unseen';
-  }
-
-  function filteredCards() {
-    const deck = currentDeck();
-    const f = state.filter;
-    if (f === 'all') return deck.slice();
-    if (f === 'hard') return deck.filter(c => cardStatus(c.id) === 'hard');
-    if (f === 'fuzzy') return deck.filter(c => cardStatus(c.id) === 'fuzzy');
-    if (f === 'mastered') return deck.filter(c => cardStatus(c.id) === 'mastered');
-    // queue: hard > fuzzy > unseen, excludes mastered
-    const rank = { hard: 0, fuzzy: 1, unseen: 2 };
-    return deck
-      .filter(c => cardStatus(c.id) !== 'mastered')
-      .sort((a, b) => rank[cardStatus(a.id)] - rank[cardStatus(b.id)]);
-  }
-
-  function renderStats(deck) {
-    const counts = { hard: 0, fuzzy: 0, mastered: 0, unseen: 0 };
-    deck.forEach(c => { counts[cardStatus(c.id)] += 1; });
-    document.getElementById('stHard').textContent = counts.hard;
-    document.getElementById('stFuzzy').textContent = counts.fuzzy;
-    document.getElementById('stMastered').textContent = counts.mastered;
-    document.getElementById('stUnseen').textContent = counts.unseen;
-    const total = Math.max(deck.length, 1);
-    document.getElementById('pbMastered').style.width = `${(counts.mastered / total) * 100}%`;
-    document.getElementById('pbFuzzy').style.width = `${(counts.fuzzy / total) * 100}%`;
-    document.getElementById('pbHard').style.width = `${(counts.hard / total) * 100}%`;
-  }
-
-  function renderDeck() {
-    const deck = currentDeck();
-    document.getElementById('deckTitle').textContent =
-      state.tab === 's3' ? `科三防挂与瓷都点位（${deck.length} 张）` : `科四高频与多选刷卡（${deck.length} 张）`;
-    renderStats(deck);
-
-    document.querySelectorAll('#filterRow .pill').forEach(p => {
-      p.classList.toggle('active', p.dataset.filter === state.filter);
-    });
-
-    const list = filteredCards();
-    const cardArea = document.getElementById('cardArea');
-    const emptyCard = document.getElementById('emptyCard');
-
-    if (list.length === 0) {
-      cardArea.style.display = 'none';
-      emptyCard.style.display = 'block';
-      document.getElementById('emptyDesc').textContent =
-        state.filter === 'queue' ? '本组待刷卡片已全部标记为稳过。' : '该分类下暂无卡片。';
-      return;
-    }
-
-    cardArea.style.display = 'block';
-    emptyCard.style.display = 'none';
-
-    if (state.cursor >= list.length) state.cursor = 0;
-    if (state.cursor < 0) state.cursor = list.length - 1;
-
-    const card = list[state.cursor];
-    const st = cardStatus(card.id);
-    const stLabel = { unseen: '未看', hard: '不会', fuzzy: '模糊', mastered: '稳过' }[st];
-
-    document.getElementById('fcCat').textContent = `${card.cat} · ${stLabel}`;
-    document.getElementById('fcIndex').textContent = `${state.cursor + 1} / ${list.length}`;
-    document.getElementById('fcQuestion').textContent = card.q;
-
-    const ansEl = document.getElementById('fcAnswer');
-    const trapEl = document.getElementById('fcTrap');
-    const hintEl = document.getElementById('fcHint');
-    const sideEl = document.getElementById('fcSideLabel');
-
-    if (state.flipped) {
-      sideEl.textContent = '答案与解析';
-      ansEl.textContent = card.a;
-      ansEl.style.display = 'block';
-      if (card.trap) {
-        trapEl.textContent = `易错点：${card.trap}`;
-        trapEl.style.display = 'block';
-      } else {
-        trapEl.style.display = 'none';
-      }
-      hintEl.textContent = '点击底部「不会 / 模糊 / 稳过」记录掌握度并切下一张';
-    } else {
-      sideEl.textContent = '问题';
-      ansEl.style.display = 'none';
-      trapEl.style.display = 'none';
-      hintEl.textContent = '点击卡片或按空格查看答案';
-    }
-  }
-
-  function flipCard() {
-    state.flipped = !state.flipped;
-    renderDeck();
-  }
-
-  function rateCurrent(rating) {
-    if (state.tab === 'bank' && window.BANK_UI) {
-      window.BANK_UI.rate(rating);
-      return;
-    }
-    if (state.tab === 'lights') return;
-    const list = filteredCards();
-    if (list.length === 0) return;
-    const card = list[state.cursor];
-    state.progress[card.id] = rating;
-    saveProgress();
-    const label = { hard: '不会', fuzzy: '模糊', mastered: '稳过' }[rating];
-    showToast(`已标记：${label}`);
-
-    // Move smoothly to next item
-    state.flipped = false;
-    if (state.filter === 'queue') {
-      // List will shrink if mastered or re-sort; keep cursor bounded cleanly
-      const nextList = filteredCards();
-      if (nextList.length === 0) {
-        state.cursor = 0;
-      } else {
-        const nextIdx = (rating === 'mastered') ? state.cursor : (state.cursor + 1) % nextList.length;
-        state.cursor = nextIdx >= nextList.length ? 0 : nextIdx;
-      }
-    } else {
-      state.cursor = (state.cursor + 1) % list.length;
-    }
-    renderDeck();
-  }
-
-  document.getElementById('flashcard').addEventListener('click', flipCard);
-  document.getElementById('prevCardBtn').addEventListener('click', () => {
-    state.cursor -= 1;
-    state.flipped = false;
-    renderDeck();
-  });
-  document.getElementById('nextCardBtn').addEventListener('click', () => {
-    state.cursor += 1;
-    state.flipped = false;
-    renderDeck();
-  });
-
-  document.querySelectorAll('#filterRow .pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.filter = btn.dataset.filter;
-      state.cursor = 0;
-      state.flipped = false;
-      renderDeck();
-    });
-  });
-
+  // ===== RATING & KEYBOARD (BANK) =====
   document.querySelectorAll('.rate-btn').forEach(btn => {
-    btn.addEventListener('click', () => rateCurrent(btn.dataset.rate));
+    btn.addEventListener('click', () => {
+      if (state.tab === 'bank' && window.BANK_UI) {
+        window.BANK_UI.rate(btn.dataset.rate);
+      }
+    });
   });
 
-  document.getElementById('showAllBtn').addEventListener('click', () => {
-    state.filter = 'all';
-    state.cursor = 0;
-    state.flipped = false;
-    renderDeck();
-  });
-
-  document.getElementById('resetDeckBtn').addEventListener('click', () => {
-    const deck = currentDeck();
-    const name = state.tab === 's3' ? '科三防挂' : '科四高频';
-    if (!window.confirm(`确定清空「${name}」的全部掌握度记录？`)) return;
-    deck.forEach(c => { delete state.progress[c.id]; });
-    saveProgress();
-    state.cursor = 0;
-    state.flipped = false;
-    renderDeck();
-    showToast('已重置本组进度');
-  });
-
-  // Desktop keyboard shortcuts
   window.addEventListener('keydown', (e) => {
-    if (state.tab === 'lights') return;
+    if (state.tab !== 'bank') return;
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-    if (state.tab === 'bank' && window.BANK_UI) {
+    if (window.BANK_UI) {
       window.BANK_UI.handleKey(e);
-      return;
-    }
-    if (e.code === 'Space') {
-      e.preventDefault();
-      flipCard();
-    } else if (e.key === '1') {
-      rateCurrent('hard');
-    } else if (e.key === '2') {
-      rateCurrent('fuzzy');
-    } else if (e.key === '3') {
-      rateCurrent('mastered');
-    } else if (e.key === 'ArrowRight') {
-      state.cursor += 1;
-      state.flipped = false;
-      renderDeck();
-    } else if (e.key === 'ArrowLeft') {
-      state.cursor -= 1;
-      state.flipped = false;
-      renderDeck();
     }
   });
 
@@ -522,4 +310,6 @@
 
   initTheme();
   updateCountdown();
+  // Ensure bank renders on load once s4_bank_ui.js registers window.BANK_UI
+  setTimeout(() => switchTab('bank'), 0);
 })();
