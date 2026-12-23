@@ -130,48 +130,117 @@ function readToken() {
   return token;
 }
 
-const inputFiles = process.argv.slice(2);
-if (inputFiles.length === 0) {
-  console.error('Usage: node scripts/encrypt-vault.mjs <markdown-file> [...]');
-  process.exit(1);
+function decryptExisting(token) {
+  if (!fs.existsSync(OUT_PATH)) return [];
+  const payload = JSON.parse(fs.readFileSync(OUT_PATH, 'utf8'));
+  const salt = Buffer.from(payload.salt, 'base64');
+  const iv = Buffer.from(payload.iv, 'base64');
+  const buf = Buffer.from(payload.data, 'base64');
+  const key = crypto.pbkdf2Sync(token, salt, payload.iterations || ITERATIONS, 32, 'sha256');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(buf.subarray(buf.length - 16));
+  const plaintext = Buffer.concat([decipher.update(buf.subarray(0, buf.length - 16)), decipher.final()]).toString('utf8');
+  const parsed = JSON.parse(plaintext);
+  return Array.isArray(parsed.items) ? parsed.items : [];
 }
 
-const items = inputFiles.map((filePath) => {
+function encryptAndWrite(items, token) {
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const key = crypto.pbkdf2Sync(token, salt, ITERATIONS, 32, 'sha256');
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const plaintext = JSON.stringify({
+    generatedAt: new Date().toISOString(),
+    items,
+  });
+  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  const payload = {
+    version: 1,
+    kdf: 'PBKDF2-SHA256',
+    iterations: ITERATIONS,
+    alg: 'AES-256-GCM',
+    salt: salt.toString('base64'),
+    iv: iv.toString('base64'),
+    data: Buffer.concat([encrypted, tag]).toString('base64'),
+  };
+  fs.writeFileSync(OUT_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+}
+
+function loadMdItem(filePath) {
   const abs = path.resolve(filePath);
   const raw = fs.readFileSync(abs, 'utf8');
   const { meta, body } = parseFrontmatter(raw);
   const slug = path.basename(abs, path.extname(abs));
   return {
-    id: slug,
+    id: meta.id || slug,
     title: meta.title || slug,
     date: meta.pubDate || '',
     description: meta.description || '',
     html: markdownToHtml(body),
   };
-});
+}
+
+function printUsage() {
+  console.log([
+    'Usage:',
+    '  node scripts/encrypt-vault.mjs <md1> [md2 ...]    # 默认安全合并（同 id 更新，其他保留）',
+    '  node scripts/encrypt-vault.mjs --list             # 查看当前加密条目',
+    '  node scripts/encrypt-vault.mjs --remove <id...>   # 按 id 删除指定条目',
+    '  node scripts/encrypt-vault.mjs --replace <md...>  # 显式整包替换（危险操作）',
+  ].join('\n'));
+}
+
+const args = process.argv.slice(2);
+if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
+  printUsage();
+  process.exit(args.length === 0 ? 1 : 0);
+}
 
 const token = readToken();
-const salt = crypto.randomBytes(16);
-const iv = crypto.randomBytes(12);
-const key = crypto.pbkdf2Sync(token, salt, ITERATIONS, 32, 'sha256');
-const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-const plaintext = JSON.stringify({
-  generatedAt: new Date().toISOString(),
-  items,
-});
-const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-const tag = cipher.getAuthTag();
-const dataWithTag = Buffer.concat([encrypted, tag]);
 
-const payload = {
-  version: 1,
-  kdf: 'PBKDF2-SHA256',
-  iterations: ITERATIONS,
-  alg: 'AES-256-GCM',
-  salt: salt.toString('base64'),
-  iv: iv.toString('base64'),
-  data: dataWithTag.toString('base64'),
-};
+if (args.includes('--list')) {
+  const items = decryptExisting(token);
+  console.log(`Vault items (${items.length}):`);
+  for (const it of items) {
+    console.log(`  - ${it.id} | ${it.title} | ${it.date || '-'}`);
+  }
+  process.exit(0);
+}
 
-fs.writeFileSync(OUT_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf8');
-console.log(`Encrypted ${items.length} vault item(s) -> ${OUT_PATH}`);
+const isReplace = args.includes('--replace');
+const removeIds = [];
+const files = [];
+
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  if (a === '--replace') continue;
+  if (a === '--remove' || a === '--delete') {
+    while (i + 1 < args.length && !args[i + 1].startsWith('--')) {
+      removeIds.push(args[++i]);
+    }
+    continue;
+  }
+  files.push(a);
+}
+
+let items = isReplace ? [] : decryptExisting(token);
+
+if (removeIds.length > 0) {
+  const before = items.length;
+  const rmSet = new Set(removeIds);
+  items = items.filter((it) => !rmSet.has(it.id));
+  console.log(`Removed ${before - items.length} item(s).`);
+}
+
+if (files.length > 0) {
+  const incoming = files.map(loadMdItem);
+  for (const next of incoming) {
+    const idx = items.findIndex((it) => it.id === next.id);
+    if (idx >= 0) items[idx] = next;
+    else items.unshift(next);
+  }
+}
+
+encryptAndWrite(items, token);
+console.log(`${isReplace ? 'Replaced' : 'Synced'} vault -> ${items.length} item(s) saved to ${OUT_PATH}`);
