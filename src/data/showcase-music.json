@@ -1,29 +1,5 @@
 [
   {
-    "id": "27948638",
-    "title": "You're Not Alone (Original Mix)",
-    "artist": "CMA",
-    "album": "You're Not Alone",
-    "cover": "/images/showcase/music-27948638.jpg",
-    "duration": "04:40"
-  },
-  {
-    "id": "775244",
-    "title": "时计はうたう",
-    "artist": "Lunatico fEs",
-    "album": "思君楼",
-    "cover": "/images/showcase/music-775244.jpg",
-    "duration": "04:14"
-  },
-  {
-    "id": "730631",
-    "title": "歳月-雲流れ-",
-    "artist": "Foxtail-Grass Studio",
-    "album": "なつかぜメモリア",
-    "cover": "/images/showcase/music-730631.jpg",
-    "duration": "02:09"
-  },
-  {
     "id": "687468",
     "title": "For Your Pieces",
     "artist": "三澤秋",
@@ -40,11 +16,35 @@
     "duration": "03:41"
   },
   {
-    "id": "3439427753",
-    "title": "it's like u can't decide slowed",
-    "artist": "qyurisuu",
-    "album": "it's like you can't decide",
-    "cover": "/images/showcase/music-3439427753.jpg",
-    "duration": "03:45"
+    "id": "27948638",
+    "title": "You're Not Alone (Original Mix)",
+    "artist": "CMA",
+    "album": "You're Not Alone",
+    "cover": "/images/showcase/music-27948638.jpg",
+    "duration": "04:40"
+  },
+  {
+    "id": "792155",
+    "title": "MISOGI",
+    "artist": "oiko",
+    "album": "Beyond the Last Archive",
+    "cover": "/images/showcase/music-792155.jpg",
+    "duration": "06:15"
+  },
+  {
+    "id": "775244",
+    "title": "时计はうたう",
+    "artist": "Lunatico fEs",
+    "album": "思君楼",
+    "cover": "/images/showcase/music-775244.jpg",
+    "duration": "04:14"
+  },
+  {
+    "id": "730631",
+    "title": "歳月-雲流れ-",
+    "artist": "Foxtail-Grass Studio",
+    "album": "なつかぜメモリア",
+    "cover": "/images/showcase/music-730631.jpg",
+    "duration": "02:09"
   }
 ]
