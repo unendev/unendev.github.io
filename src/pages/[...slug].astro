@@ -63,7 +63,7 @@ const tocHeadings = (isNote ? [] : headings).filter((h) => h.depth === 2 || h.de
 const allPosts = await getCollection('blog');
 const seriesContext = getSeriesContext(allPosts, post);
 const seriesSlugs = new Set(seriesContext ? seriesContext.items.map((p) => p.slug) : []);
-const relatedPosts = isNote ? [] : getRelatedPosts(allPosts, post, { excludeSlugs: seriesSlugs, limit: 4 });
+const relatedPosts = isNote ? [] : getRelatedPosts(allPosts, post, { excludeSlugs: seriesSlugs, limit: seriesContext ? 2 : 4 });
 
 const sortedPosts = [...allPosts].sort(
   (a, b) => new Date(b.data.pubDate).getTime() - new Date(a.data.pubDate).getTime(),
@@ -139,7 +139,7 @@ const jsonLd = {
     </div>
 
     <!-- Article Header -->
-    <header class="max-w-4xl mx-auto mb-12 text-center">
+    <header class="max-w-4xl mx-auto mb-6 text-center">
       <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 text-xs font-mono text-slate-400 mb-4">
         <time datetime={dateStr}>{dateStr}</time>
         <span>·</span>
@@ -183,14 +183,14 @@ const jsonLd = {
       </div>
     </header>
 
-    {post.data.topics.length > 0 && <nav aria-label="相关议题" class="flex flex-wrap justify-center gap-4 mb-6 text-sm">{post.data.topics.map(topic => <a class="text-sky-300 hover:underline" href={`/topics/${encodeURIComponent(topic)}/`}>议题 · {topic}</a>)}</nav>}
+    {post.data.topics.length > 0 && <nav aria-label="相关议题" class="flex flex-wrap justify-center gap-4 mb-3 text-sm">{post.data.topics.map(topic => <a class="text-sky-300 hover:underline" href={`/topics/${encodeURIComponent(topic)}/`}>议题 · {topic}</a>)}</nav>}
     {seriesContext && (
-      <div class="max-w-3xl mx-auto mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4 py-2 rounded-full border border-sky-500/25 bg-sky-500/[0.06] text-xs">
-        <span class="font-mono text-sky-300 font-semibold">系列连载</span>
-        <span class="text-slate-300 font-medium">{seriesContext.name}</span>
-        <span class="text-slate-500">·</span>
-        <span class="font-mono text-slate-400">第 {seriesContext.currentIndex + 1} / {seriesContext.items.length} 篇</span>
-        <a href="#series-nav" class="text-sky-300 hover:text-sky-200 hover:underline font-medium">查看全系列 ↓</a>
+      <div class="max-w-3xl mx-auto mb-8 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
+        <span class="font-mono text-sky-400">系列连载</span>
+        <span class="text-slate-300">{seriesContext.name}</span>
+        <span class="text-slate-600">·</span>
+        <span class="font-mono">第 {seriesContext.currentIndex + 1} / {seriesContext.items.length} 篇</span>
+        <a href="#series-nav" class="text-sky-300 hover:text-sky-200 hover:underline">查看全系列 ↓</a>
       </div>
     )}
     <!-- Main Content Layout (Grid with Sticky TOC on desktop: lg & xl) -->
@@ -206,20 +206,17 @@ const jsonLd = {
         <RelatedPosts items={relatedPosts} />
 
         <!-- Chronological Adjacent Posts Navigation -->
-        <div class="mt-10 pt-6 border-t border-[#23304a]/70">
-          <div class="text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-3">
-            时间轴相邻文章
-          </div>
+        <nav aria-label="时间轴相邻文章" class="mt-10 pt-6 border-t border-[#23304a]/70">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {prevPost ? (
               <a
                 href={getPostUrl(prevPost)}
-                class="p-4 rounded-xl bg-[#111827]/70 border border-[#23304a] hover:border-sky-500/50 hover:bg-[#162035] transition-all flex flex-col group"
+                class="py-1 flex flex-col group"
               >
-                <span class="text-xs font-mono text-slate-500 mb-1 flex items-center gap-1">
+                <span class="text-xs font-mono text-slate-500 mb-1">
                   ← 较早发表
                 </span>
-                <span class="text-sm font-bold text-slate-200 group-hover:text-sky-400 transition-colors line-clamp-1">
+                <span class="text-sm font-medium text-slate-300 group-hover:text-sky-300 transition-colors line-clamp-1">
                   {prevPost.data.title}
                 </span>
               </a>
@@ -228,18 +225,18 @@ const jsonLd = {
             {nextPost ? (
               <a
                 href={getPostUrl(nextPost)}
-                class="p-4 rounded-xl bg-[#111827]/70 border border-[#23304a] hover:border-sky-500/50 hover:bg-[#162035] transition-all flex flex-col text-right group"
+                class="py-1 flex flex-col sm:text-right group"
               >
-                <span class="text-xs font-mono text-slate-500 mb-1 flex items-center justify-end gap-1">
+                <span class="text-xs font-mono text-slate-500 mb-1">
                   较新发表 →
                 </span>
-                <span class="text-sm font-bold text-slate-200 group-hover:text-sky-400 transition-colors line-clamp-1">
+                <span class="text-sm font-medium text-slate-300 group-hover:text-sky-300 transition-colors line-clamp-1">
                   {nextPost.data.title}
                 </span>
               </a>
             ) : <div />}
           </div>
-        </div>
+        </nav>
       </main>
 
       <!-- Right Floating Table of Contents (TOC) - Now visible on ALL screens >= 1024px (lg & xl) -->
