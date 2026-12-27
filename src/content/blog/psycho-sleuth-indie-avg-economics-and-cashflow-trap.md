@@ -1,5 +1,5 @@
 ---
-title: "一款好评推理游戏，怎么算到回本线还是散伙了"
+title: "好评如潮的推理游戏，算完账还是散伙了"
 description: "围绕《异病侦探》与 PHOSEPO 的 Steam 评测数据，拆解热脉游戏与 Smilegate STOVE 联合发行下的简中留评占比、1:20 至 1:30 销量情景估算、Live2D 外包与日语配音成本，以及国区 65 元定价的回本压力。"
 pubDate: "2026-12-17T13:15:00+08:00"
 pillar: narrative
