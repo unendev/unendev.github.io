@@ -5,15 +5,15 @@ const { post, compact = false } = Astro.props;
 const { Content } = await post.render();
 const date = post.data.pubDate.toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
 ---
-<article class="min-w-0 border-t border-[#23304a] py-6">
-  <div class="flex items-center gap-3 text-xs text-slate-400 mb-3"><span>短札</span><time datetime={post.data.pubDate.toISOString()}>{date}</time></div>
-  <h3 class="font-serif text-lg font-semibold leading-relaxed mb-4"><a class="text-slate-100 hover:text-sky-300" href={`/${post.data.legacySlug || post.slug}/`}>{post.data.title}</a></h3>
+<article class:list={['min-w-0', compact ? 'py-5 first:pt-4' : 'border-t border-[#23304a] py-6']}>
+  <div class="flex items-center gap-3 text-xs text-slate-400 mb-2"><span>短札</span><time class="font-mono" datetime={post.data.pubDate.toISOString()}>{date}</time></div>
+  <h3 class:list={['font-serif font-semibold leading-snug', compact ? 'text-base mb-2' : 'text-lg mb-4 leading-relaxed']}><a class="text-slate-100 hover:text-sky-300 transition-colors" href={`/${post.data.legacySlug || post.slug}/`}>{post.data.title}</a></h3>
   {compact && post.data.description ? (
-    <p class="font-serif text-sm text-slate-300 leading-relaxed line-clamp-3 break-words">{post.data.description}</p>
+    <p class="font-serif text-sm text-slate-400 leading-relaxed line-clamp-3 break-words">{post.data.description}</p>
   ) : (
-    <div class:list={['prose prose-invert prose-slate max-w-prose font-serif text-slate-300 leading-loose prose-p:my-3 prose-blockquote:text-slate-300 prose-a:text-sky-300 break-words', { 'note-preview': compact }]}><Content /></div>
+    <div class:list={['prose prose-invert prose-slate max-w-prose font-serif text-slate-300 leading-loose prose-p:my-3 prose-blockquote:text-slate-300 prose-a:text-sky-300 break-words', { 'note-preview text-sm leading-relaxed text-slate-400': compact }]}><Content /></div>
   )}
-  {compact && <a href={`/${post.data.legacySlug || post.slug}/`} class="mt-4 inline-block text-sm text-sky-300 hover:underline">阅读全文 →</a>}
-  {post.data.topics.length > 0 && <div class="mt-4 flex flex-wrap gap-3 text-xs">{post.data.topics.map(topic => <a class="text-sky-300 hover:underline" href={`/topics/${encodeURIComponent(topic)}/`}>议题 · {topic}</a>)}</div>}
+  {compact && <a href={`/${post.data.legacySlug || post.slug}/`} class="mt-2.5 inline-block text-xs text-sky-300 hover:underline">阅读全文 →</a>}
+  {!compact && post.data.topics.length > 0 && <div class="mt-4 flex flex-wrap gap-3 text-xs">{post.data.topics.map(topic => <a class="text-sky-300 hover:underline" href={`/topics/${encodeURIComponent(topic)}/`}>议题 · {topic}</a>)}</div>}
 </article>
-<style>.note-preview { max-height: 9rem; overflow: hidden; } .note-preview :global(img) { display: none; }</style>
+<style>.note-preview { max-height: 4.9rem; overflow: hidden; } .note-preview :global(img) { display: none; } .note-preview :global(p) { margin: 0 0 0.5rem; } .note-preview :global(blockquote) { margin: 0; padding-left: 0.75rem; border-left-width: 2px; }</style>

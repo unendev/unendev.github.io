@@ -24,7 +24,7 @@ const dateStr = pubDate instanceof Date
     </time>
   </div>
 
-  <h2 class="text-xl font-bold text-slate-100 group-hover:text-sky-400 transition-colors line-clamp-2 mb-2 leading-snug">
+  <h2 class="text-xl font-bold text-slate-100 group-hover:text-sky-400 transition-colors line-clamp-2 min-h-[3.44rem] mb-2 leading-snug">
     <a href={`/${post.data.legacySlug || post.slug}/`} class="focus:outline-none">
       <span class="absolute inset-0 z-0"></span>
       {title}
@@ -32,21 +32,21 @@ const dateStr = pubDate instanceof Date
   </h2>
 
   {description && (
-    <p class="text-sm text-slate-400 line-clamp-2 mb-4 leading-relaxed relative z-10">
+    <p class="text-sm text-slate-400 line-clamp-2 min-h-[2.85rem] mb-4 leading-relaxed relative z-10">
       {description}
     </p>
   )}
 
   <div class="mt-auto pt-3 border-t border-[#23304a]/60 relative z-10">
-    <div class="flex flex-wrap items-center gap-1.5">
-      {displayItems.slice(0, 5).map((item) => (
-        <span class="text-[11px] font-mono text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700/60">
+    <div class="flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
+      {displayItems.slice(0, 3).map((item) => (
+        <span class="text-[11px] font-mono text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700/60 truncate max-w-[9.5rem]">
           {isEntity ? `※ ${item}` : `#${item}`}
         </span>
       ))}
-      {displayItems.length > 5 && (
-        <span class="text-[11px] font-mono text-slate-500 px-1 py-0.5">
-          +{displayItems.length - 5}
+      {displayItems.length > 3 && (
+        <span class="text-[11px] font-mono text-slate-500 px-1 py-0.5 shrink-0">
+          +{displayItems.length - 3}
         </span>
       )}
     </div>
