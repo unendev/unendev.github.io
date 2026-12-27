@@ -72,7 +72,19 @@ export const FEATURED_TRACKS: ShowcaseTrack[] = [
   },
 ];
 
-export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [];
+export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
+  {
+    id: 'santa-dragon-girl',
+    name: '圣诞龙娘',
+    work: '',
+    image: '/images/showcase/santa-dragon-girl.jpg',
+    url: '/images/showcase/santa-dragon-girl.jpg',
+    channelLabel: '查看大图',
+    tags: ['龙角与长尾', '紫发', '圣诞装'],
+    note: '绑着圣诞丝带的黑蓝龙角与紫发双马尾，红白露肩圣诞装搭配礼物袋与竖指轻嘘的神态。',
+    aspect: 'portrait',
+  },
+];
 
 export const SHOWCASE_COMICS: ShowcaseComic[] = [
   {

@@ -139,14 +139,14 @@ const publicComicCount = SHOWCASE_COMICS.length;
             target={isImageModal ? undefined : '_blank'}
             rel={isImageModal ? undefined : 'noopener noreferrer'}
             data-lightbox-src={isImageModal ? char.image : undefined}
-            data-lightbox-title={isImageModal ? `${char.name} · 《${char.work}》` : undefined}
+            data-lightbox-title={isImageModal ? `${char.name}${char.work ? ` · 《${char.work}》` : ''}` : undefined}
             class="group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
           >
             <div class="relative overflow-hidden bg-[#090d16]">
               <div class:list={[char.aspect === 'portrait' ? 'aspect-[3/4]' : 'aspect-video', 'w-full overflow-hidden']}>
                 <img
                   src={char.image}
-                  alt={`${char.name}（${char.work}）`}
+                  alt={char.work ? `${char.name}（${char.work}）` : char.name}
                   loading="lazy"
                   decoding="async"
                   class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
@@ -160,7 +160,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
                 <h3 class="text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
                   {char.name}
                 </h3>
-                <span class="text-xs text-sky-300/90">《{char.work}》</span>
+                {char.work && <span class="text-xs text-sky-300/90">《{char.work}》</span>}
               </div>
               <p class="text-sm text-slate-300 leading-relaxed mb-4">{char.note}</p>
               <div class="flex flex-wrap items-center justify-between gap-2">
