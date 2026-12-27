@@ -3,6 +3,15 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 const posts = await getCollection('blog');
 const topics = [...new Set(posts.flatMap(post => post.data.topics))].sort((a,b) => a.localeCompare(b,'zh-CN'));
+const seenByKey = new Map<string, string>();
+for (const topic of topics) {
+  const key = topic.replace(/\s+/g, '').toLowerCase();
+  const existing = seenByKey.get(key);
+  if (existing && existing !== topic) {
+    throw new Error(`[topics] Duplicate topic differing only by whitespace/case: "${existing}" vs "${topic}"`);
+  }
+  seenByKey.set(key, topic);
+}
 ---
 <BaseLayout title="议题" description="让不同时间的正文与短札，围绕同一个问题相遇。">
   <div class="max-w-4xl mx-auto px-4 sm:px-6 py-12 md:py-16">

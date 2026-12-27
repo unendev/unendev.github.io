@@ -8,7 +8,10 @@ const blogCollection = defineCollection({
     pubDate: z.coerce.date(),
     pillar: z.enum(['engineering', 'narrative', 'world']).default('engineering'),
     format: z.enum(['essay', 'note', 'observation']).default('essay'),
-    topics: z.array(z.string().trim().min(1)).default([]),
+    topics: z
+      .array(z.string().trim().min(1))
+      .default([])
+      .transform((items) => [...new Set(items.map((t) => t.replace(/\s+/g, ' ')))]),
     tags: z.array(z.string()).default([]),
     entities: z.array(z.string()).default([]),
     series: z.object({
