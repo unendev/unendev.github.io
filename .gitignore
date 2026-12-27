@@ -23,3 +23,6 @@ pnpm-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local plaintext source for encrypted pool data
+src/data/pool.json
