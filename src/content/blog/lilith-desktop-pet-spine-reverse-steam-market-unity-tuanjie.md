@@ -3,6 +3,7 @@ title: "《不/存在的莉莉丝》：十元桌宠背后的商业与技术解�
 description: "以国产独立桌宠《不/存在的莉莉丝》为分析样本，梳理 Unity 2021 IL2CPP 结构、Spine 2D 动画资源、Steam 物品掉落与交易机制，以及 Unity 6 中国区策略调整与历史版本许可边界。"
 pubDate: 2026-11-01 20:25:00 +0800
 pillar: engineering
+format: essay
 entities: ["Unity", "IL2CPP", "Spine 2D", "Steam", "团结引擎", "不/存在的莉莉丝", "BepInEx", "CosyVoice"]
 tags: []
 author: 渥奇
