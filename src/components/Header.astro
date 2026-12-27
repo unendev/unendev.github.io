@@ -1,10 +1,10 @@
 ---
 import { PILLARS } from '../consts';
 const path = Astro.url.pathname;
-const links = [{href:'/notes/',label:'短札'}, {href:'/observations/',label:'外部观察'}, {href:'/showcase/',label:'橱窗'}, {href:'/toys/',label:'玩具厂'}, {href:'/pool/',label:'轮换池'}, {href:'/about/',label:'关于'}];
-const archiveLinks = [{href:'/series/',label:'系列'}, {href:'/topics/',label:'议题'}, {href:'/tags/',label:'索引'}];
+const links = [{href:'/observations/',label:'外部观察'}, {href:'/showcase/',label:'橱窗'}, {href:'/toys/',label:'玩具厂'}, {href:'/about/',label:'关于'}];
+const directoryLinks = [{href:'/notes/',label:'短札'}, {href:'/series/',label:'系列'}, {href:'/topics/',label:'议题'}, {href:'/tags/',label:'索引'}];
 const active = (href: string) => path.startsWith(href.replace(/\/$/, ''));
-const archiveActive = archiveLinks.some(l => active(l.href)) || path.startsWith('/pillar/');
+const directoryActive = directoryLinks.some(l => active(l.href)) || path.startsWith('/pillar/');
 ---
 <header class="sticky top-0 z-50 backdrop-blur-md bg-[#090d16]/95 border-b border-[#23304a]/70">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -14,14 +14,15 @@ const archiveActive = archiveLinks.some(l => active(l.href)) || path.startsWith(
     </div>
     <nav aria-label="主导航" class="hidden lg:flex items-center gap-1">
       {links.slice(0, -1).map(link => <a href={link.href} aria-current={active(link.href) ? 'page' : undefined} class:list={['px-3 py-2 rounded-md text-sm transition-colors',active(link.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>{link.label}</a>)}
+      <a href="/pool/" data-owner-only="pool" aria-current={active('/pool/') ? 'page' : undefined} class:list={['hidden px-3 py-2 rounded-md text-sm transition-colors',active('/pool/') ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>轮换池</a>
       <details class="relative">
-        <summary class:list={['cursor-pointer list-none px-3 py-2 rounded-md text-sm transition-colors', archiveActive ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>归档 ▾</summary>
-        <nav aria-label="归档与主题分类" class="absolute right-0 top-full mt-2 w-60 p-2 rounded-xl bg-[#111827] border border-[#23304a] shadow-xl">
-          <div class="grid grid-cols-3 gap-1 pb-2 mb-2 border-b border-[#23304a]/70">
-            {archiveLinks.map(item => <a href={item.href} aria-current={active(item.href) ? 'page' : undefined} class:list={['text-center px-2 py-2 rounded-md text-xs transition-colors', active(item.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:bg-slate-800']}>{item.label}</a>)}
+        <summary class:list={['cursor-pointer list-none px-3 py-2 rounded-md text-sm transition-colors', directoryActive ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>目录 ▾</summary>
+        <nav aria-label="目录与主题分类" class="absolute right-0 top-full mt-2 w-64 p-2 rounded-xl bg-[#111827] border border-[#23304a] shadow-xl">
+          <div class="grid grid-cols-4 gap-1 pb-2 mb-2 border-b border-[#23304a]/70">
+            {directoryLinks.map(item => <a href={item.href} aria-current={active(item.href) ? 'page' : undefined} class:list={['text-center px-1.5 py-2 rounded-md text-xs transition-colors', active(item.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:bg-slate-800']}>{item.label}</a>)}
           </div>
           <p class="px-3 py-1 text-[11px] text-slate-500">主题支柱</p>
-          {Object.values(PILLARS).map(p => <a href={`/pillar/${p.id}/`} class="block px-3 py-2.5 rounded-md text-sm text-slate-300 hover:bg-slate-800">{p.icon} {p.name}</a>)}
+          {Object.values(PILLARS).map(p => <a href={`/pillar/${p.id}/`} class="block px-3 py-2.5 rounded-md text-sm text-slate-300 hover:bg-slate-800">{p.name}</a>)}
         </nav>
       </details>
       <a href="/about/" aria-current={active('/about/') ? 'page' : undefined} class:list={['px-3 py-2 rounded-md text-sm transition-colors',active('/about/') ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:text-white hover:bg-slate-800/50']}>关于</a>
@@ -29,14 +30,36 @@ const archiveActive = archiveLinks.some(l => active(l.href)) || path.startsWith(
     <button id="mobile-menu-btn" class="lg:hidden px-3 py-2 rounded-md border border-[#23304a] text-sm text-slate-200" aria-label="展开导航" aria-expanded="false" aria-controls="mobile-menu">菜单</button>
   </div>
   <nav id="mobile-menu" aria-label="移动导航" class="hidden lg:hidden px-4 sm:px-6 pb-5 border-t border-[#23304a]">
-    <div class="grid grid-cols-2 gap-2 pt-4 mb-4">{links.map(link => <a href={link.href} aria-current={active(link.href) ? 'page' : undefined} class:list={['px-3 py-2 rounded-md text-sm', active(link.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:bg-slate-800']}>{link.label}</a>)}</div>
-    <p class="text-xs text-slate-400 px-3 mb-2">归档</p>
-    <div class="grid grid-cols-3 gap-2 mb-4">{archiveLinks.map(item => <a href={item.href} aria-current={active(item.href) ? 'page' : undefined} class:list={['px-3 py-2 rounded-md text-sm', active(item.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:bg-slate-800']}>{item.label}</a>)}</div>
+    <div class="grid grid-cols-2 gap-2 pt-4 mb-4">
+      {links.map(link => <a href={link.href} aria-current={active(link.href) ? 'page' : undefined} class:list={['px-3 py-2 rounded-md text-sm', active(link.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:bg-slate-800']}>{link.label}</a>)}
+      <a href="/pool/" data-owner-only="pool" aria-current={active('/pool/') ? 'page' : undefined} class:list={['hidden px-3 py-2 rounded-md text-sm', active('/pool/') ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:bg-slate-800']}>轮换池</a>
+    </div>
+    <p class="text-xs text-slate-400 px-3 mb-2">目录</p>
+    <div class="grid grid-cols-4 gap-2 mb-4">{directoryLinks.map(item => <a href={item.href} aria-current={active(item.href) ? 'page' : undefined} class:list={['text-center px-2 py-2 rounded-md text-sm', active(item.href) ? 'text-sky-300 bg-sky-950/40' : 'text-slate-300 hover:bg-slate-800']}>{item.label}</a>)}</div>
     <p class="text-xs text-slate-400 px-3 mb-2">主题</p>
-    {Object.values(PILLARS).map(p => <a href={`/pillar/${p.id}/`} class="block px-3 py-2 rounded-md text-sm text-slate-300 hover:bg-slate-800">{p.icon} {p.name}</a>)}
+    {Object.values(PILLARS).map(p => <a href={`/pillar/${p.id}/`} class="block px-3 py-2 rounded-md text-sm text-slate-300 hover:bg-slate-800">{p.name}</a>)}
   </nav>
 </header>
 <script>
+  const TOKEN_KEY = 'unendev_pool_token';
+  function syncOwnerNav(overrideAuthed?: boolean) {
+    let authed = overrideAuthed;
+    if (typeof authed !== 'boolean') {
+      try { authed = Boolean((localStorage.getItem(TOKEN_KEY) || '').trim()); } catch { authed = false; }
+    }
+    document.querySelectorAll('[data-owner-only]').forEach((node) => {
+      node.classList.toggle('hidden', !authed);
+    });
+  }
+  syncOwnerNav();
+  window.addEventListener('unendev:auth-changed', (event: Event) => {
+    const detail = (event as CustomEvent)?.detail;
+    syncOwnerNav(typeof detail?.authed === 'boolean' ? detail.authed : undefined);
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === TOKEN_KEY) syncOwnerNav();
+  });
+
   const btn = document.getElementById('mobile-menu-btn');
   const menu = document.getElementById('mobile-menu');
   function closeMenu() { menu?.classList.add('hidden'); btn?.setAttribute('aria-expanded', 'false'); btn?.setAttribute('aria-label','展开导航'); }

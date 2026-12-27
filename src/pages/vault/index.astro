@@ -442,6 +442,7 @@ import vaultPayload from '../../data/private-vault.json';
           const data = await decryptWithToken(token);
           if (rememberBox && rememberBox.checked) {
             try { localStorage.setItem(TOKEN_STORAGE_KEY, token); } catch (_) {}
+            window.dispatchEvent(new CustomEvent('unendev:auth-changed', { detail: { authed: true } }));
           }
           showUnlocked(data);
         } catch (err) {
@@ -461,6 +462,7 @@ import vaultPayload from '../../data/private-vault.json';
 
       lockBtn?.addEventListener('click', () => {
         try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('unendev:auth-changed', { detail: { authed: false } }));
         if (passInput) passInput.value = '';
         if (bodyEl) bodyEl.innerHTML = '';
         document.getElementById('vault-fab-wrap')?.classList.add('hidden');

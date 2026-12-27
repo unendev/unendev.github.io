@@ -1,20 +1,20 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import seedPool from '../../data/pool.json';
+import poolEncryptedPayload from '../../data/pool-encrypted.json';
 import poolAiPayload from '../../data/pool-ai.json';
 ---
 <!--
   Constraint Brief (Workflow B):
   - Hierarchy:
     * Primary: 抽签台 (Draw Stage) with single primary CTA ("抽一件") and focused result card (做什么 + 怎么做).
-    * Secondary: 池子列表 (Pool Inventory) 2-column grid (strictly read-only for visitors; edit/AI unlocked only after owner token verification).
-    * Tertiary: Meta chips (分类/精力/时长/权重/冷却天数), subtle owner login trigger, undo & blog sync controls.
+    * Secondary: 池子列表 (Pool Inventory) 2-column grid (visible only after owner token verification).
+    * Tertiary: Meta chips (分类/精力/时长/权重/冷却天数), undo & blog sync controls.
   - Tokens (existing blog system):
     * Surfaces: #090d16 (canvas), #111827 (surface), #151f32 (card), #23304a (border)
     * Text (max 3 shades): slate-100 (primary), slate-300 (body), slate-400 (muted)
     * Accent: sky-400 / sky-500 (primary CTA & active pills), amber-300 (cooldown notice)
 -->
-<BaseLayout title="轮换池" description="想不起做什么的时候，按当下精力与时长抽一件直接开始。">
+<BaseLayout title="轮换池" description="想不起做什么的时候，按当下精力与时长抽一件直接开始。" noindex={true}>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 md:py-12">
     <!-- Top Header -->
     <header class="mb-6 pb-6 border-b border-[#23304a]/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -67,7 +67,7 @@ import poolAiPayload from '../../data/pool-ai.json';
         <button
           id="pool-login-btn"
           type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors"
+          class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-[#23304a] bg-[#111827] text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-colors"
         >
           登录
         </button>
@@ -80,45 +80,50 @@ import poolAiPayload from '../../data/pool-ai.json';
       </div>
     </header>
 
-    <!-- Compact Owner Login Bar (hidden by default) -->
-    <form
-      id="pool-login-bar"
-      class="hidden mb-6 rounded-xl border border-[#23304a] bg-[#111827] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    <!-- Owner Lock View (shown until passphrase unlocked) -->
+    <section
+      id="pool-lock-view"
+      class="mb-8 rounded-2xl border border-[#23304a] bg-[#111827]/90 p-5 sm:p-7 shadow-lg shadow-black/20 max-w-lg"
     >
-      <div class="flex flex-wrap items-center gap-3 flex-1 min-w-0">
-        <label for="pool-login-input" class="text-xs text-slate-300 shrink-0">管理口令</label>
-        <input
-          id="pool-login-input"
-          type="password"
-          autocomplete="current-password"
-          placeholder="输入管理口令以在任意设备解锁编辑与 DeepSeek 助手"
-          class="w-full sm:w-72 px-3 py-1.5 rounded-lg text-xs bg-[#090d16] border border-[#23304a] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
-        />
-        <span id="pool-login-error" class="text-xs text-rose-300"></span>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button
-          id="pool-login-submit"
-          type="submit"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors"
-        >
-          验证解锁
-        </button>
-        <button
-          id="pool-login-cancel"
-          type="button"
-          class="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200"
-        >
-          取消
-        </button>
-      </div>
-    </form>
+      <form id="pool-login-bar" class="space-y-4">
+        <div>
+          <label for="pool-login-input" class="block text-xs font-medium text-slate-300 mb-2">
+            访问口令
+          </label>
+          <input
+            id="pool-login-input"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="输入管理口令以解密轮换池与 AI 助手"
+            class="w-full px-3.5 py-2.5 rounded-lg text-sm bg-[#090d16] border border-[#23304a] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+          />
+        </div>
+        <p id="pool-login-error" class="text-xs text-rose-300"></p>
+        <div class="pt-1 flex items-center gap-3">
+          <button
+            id="pool-login-submit"
+            type="submit"
+            class="px-5 py-2 rounded-lg text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors"
+          >
+            解密解锁
+          </button>
+          <button
+            id="pool-login-cancel"
+            type="button"
+            class="hidden px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200"
+          >
+            取消
+          </button>
+        </div>
+      </form>
+    </section>
 
     <!-- Status Notice Bar -->
     <div id="pool-toast" class="hidden mb-6 px-4 py-2.5 rounded-lg border border-[#23304a] bg-[#111827] text-xs text-slate-300"></div>
 
-    <!-- Main Workspace Grid -->
-    <div id="pool-workspace-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+    <!-- Main Workspace Grid (hidden until unlocked) -->
+    <div id="pool-workspace-grid" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
       <!-- Left Column: Draw Stage + Inventory -->
       <div id="pool-main-col" class="xl:col-span-12 space-y-8 min-w-0">
         <!-- Primary Feature: Draw Stage -->
@@ -353,7 +358,7 @@ import poolAiPayload from '../../data/pool-ai.json';
     </div>
   </div>
 
-  <script type="application/json" id="pool-seed-data" set:html={JSON.stringify(seedPool)}></script>
+  <script type="application/json" id="pool-encrypted-payload" set:html={JSON.stringify(poolEncryptedPayload)}></script>
   <script type="application/json" id="pool-ai-payload" set:html={JSON.stringify(poolAiPayload)}></script>
 
   <script is:inline>
@@ -368,12 +373,12 @@ import poolAiPayload from '../../data/pool-ai.json';
       const ENERGY_LABEL = { low: '低精力', medium: '中精力', high: '高精力' };
       const ENERGY_ORDER = { low: 1, medium: 2, high: 3 };
 
-      const seedEl = document.getElementById('pool-seed-data');
+      const encryptedPoolEl = document.getElementById('pool-encrypted-payload');
       const aiPayloadEl = document.getElementById('pool-ai-payload');
-      let seedData = { version: 1, updatedAt: '', items: [] };
+      let encryptedPoolPayload = null;
       let encryptedAiPayload = null;
       try {
-        seedData = JSON.parse(seedEl ? seedEl.textContent : '{}');
+        encryptedPoolPayload = JSON.parse(encryptedPoolEl ? encryptedPoolEl.textContent : 'null');
       } catch (_) {}
       try {
         encryptedAiPayload = JSON.parse(aiPayloadEl ? aiPayloadEl.textContent : 'null');
@@ -381,7 +386,7 @@ import poolAiPayload from '../../data/pool-ai.json';
 
       let decryptedAiConfig = null;
 
-      function loadInitialPool() {
+      function loadPoolAfterUnlock(decryptedSeed) {
         try {
           const saved = localStorage.getItem(POOL_DATA_STORAGE_KEY);
           if (saved) {
@@ -391,13 +396,13 @@ import poolAiPayload from '../../data/pool-ai.json';
             }
           }
         } catch (_) {}
-        return normalizePoolClient(seedData);
+        return normalizePoolClient(decryptedSeed || { version: 1, updatedAt: '', items: [] });
       }
 
       const state = {
         authed: false,
         token: '',
-        pool: loadInitialPool(),
+        pool: { version: 1, updatedAt: '', items: [] },
         undoStack: [],
         canUndo: false,
         energyFilter: 'all',
@@ -418,6 +423,8 @@ import poolAiPayload from '../../data/pool-ai.json';
         aiToggleBtn: document.getElementById('pool-ai-toggle-btn'),
         logoutBtn: document.getElementById('pool-logout-btn'),
         loginBtn: document.getElementById('pool-login-btn'),
+        lockView: document.getElementById('pool-lock-view'),
+        workspaceGrid: document.getElementById('pool-workspace-grid'),
         loginBar: document.getElementById('pool-login-bar'),
         loginInput: document.getElementById('pool-login-input'),
         loginError: document.getElementById('pool-login-error'),
@@ -543,12 +550,12 @@ import poolAiPayload from '../../data/pool-ai.json';
         return bytes;
       }
 
-      async function decryptPoolAiConfig(token) {
+      async function decryptEncryptedJson(payloadObj, token, missingMsg) {
         if (!window.crypto || !window.crypto.subtle) {
           throw new Error('当前环境不支持 Web Crypto（需通过 HTTPS 或 localhost 访问）');
         }
-        if (!encryptedAiPayload || !encryptedAiPayload.salt || !encryptedAiPayload.iv || !encryptedAiPayload.data) {
-          throw new Error('AI 配置密文缺失');
+        if (!payloadObj || !payloadObj.salt || !payloadObj.iv || !payloadObj.data) {
+          throw new Error(missingMsg || '密文数据缺失');
         }
         const enc = new TextEncoder();
         const keyMaterial = await window.crypto.subtle.importKey(
@@ -561,8 +568,8 @@ import poolAiPayload from '../../data/pool-ai.json';
         const key = await window.crypto.subtle.deriveKey(
           {
             name: 'PBKDF2',
-            salt: b64ToBytes(encryptedAiPayload.salt),
-            iterations: Number(encryptedAiPayload.iterations) || 100000,
+            salt: b64ToBytes(payloadObj.salt),
+            iterations: Number(payloadObj.iterations) || 100000,
             hash: 'SHA-256',
           },
           keyMaterial,
@@ -571,13 +578,25 @@ import poolAiPayload from '../../data/pool-ai.json';
           ['decrypt']
         );
         const buf = await window.crypto.subtle.decrypt(
-          { name: 'AES-GCM', iv: b64ToBytes(encryptedAiPayload.iv) },
+          { name: 'AES-GCM', iv: b64ToBytes(payloadObj.iv) },
           key,
-          b64ToBytes(encryptedAiPayload.data)
+          b64ToBytes(payloadObj.data)
         );
-        const parsed = JSON.parse(new TextDecoder().decode(buf));
+        return JSON.parse(new TextDecoder().decode(buf));
+      }
+
+      async function decryptPoolAiConfig(token) {
+        const parsed = await decryptEncryptedJson(encryptedAiPayload, token, 'AI 配置密文缺失');
         if (!parsed || !parsed.apiKey || !parsed.baseUrl) {
           throw new Error('AI 配置格式无效');
+        }
+        return parsed;
+      }
+
+      async function decryptPoolData(token) {
+        const parsed = await decryptEncryptedJson(encryptedPoolPayload, token, '轮换池密文缺失');
+        if (!parsed || !Array.isArray(parsed.items)) {
+          throw new Error('轮换池数据格式无效');
         }
         return parsed;
       }
@@ -651,11 +670,13 @@ import poolAiPayload from '../../data/pool-ai.json';
 
       function updateAuthUI() {
         const unlocked = state.authed;
+        if (el.lockView) el.lockView.classList.toggle('hidden', unlocked);
+        if (el.workspaceGrid) el.workspaceGrid.classList.toggle('hidden', !unlocked);
         el.connBadge.classList.toggle('hidden', !unlocked);
         el.syncBtn.classList.toggle('hidden', !unlocked);
         el.aiToggleBtn.classList.toggle('hidden', !unlocked);
         el.logoutBtn.classList.toggle('hidden', !unlocked);
-        el.loginBtn.classList.toggle('hidden', unlocked);
+        el.loginBtn.classList.add('hidden');
         el.undoBtn.classList.toggle('hidden', !(unlocked && state.canUndo));
         el.drawDoneBtn.classList.toggle('hidden', !unlocked);
         el.manualToggleBtn.classList.toggle('hidden', !unlocked);
@@ -918,10 +939,13 @@ import poolAiPayload from '../../data/pool-ai.json';
       function logoutToReadOnly(toastMsg) {
         state.authed = false;
         state.token = '';
+        state.pool = { version: 1, updatedAt: '', items: [] };
+        state.currentDrawId = null;
         decryptedAiConfig = null;
         state.undoStack = [];
         state.canUndo = false;
         try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('unendev:auth-changed', { detail: { authed: false } }));
         renderAll();
         if (toastMsg) showToast(toastMsg);
       }
@@ -1302,25 +1326,29 @@ import poolAiPayload from '../../data/pool-ai.json';
         el.loginSubmit.disabled = true;
         el.loginSubmit.textContent = '解密中...';
         try {
-          const aiCfg = await decryptPoolAiConfig(candidate);
+          const [aiCfg, poolData] = await Promise.all([
+            decryptPoolAiConfig(candidate),
+            decryptPoolData(candidate),
+          ]);
           decryptedAiConfig = aiCfg;
+          state.pool = loadPoolAfterUnlock(poolData);
           state.token = candidate;
           state.authed = true;
           try { localStorage.setItem(TOKEN_STORAGE_KEY, candidate); } catch (_) {}
+          window.dispatchEvent(new CustomEvent('unendev:auth-changed', { detail: { authed: true } }));
           el.loginInput.value = '';
-          el.loginBar.classList.add('hidden');
           renderAll();
           showToast('已解锁（云端通用 · DeepSeek 就绪）');
         } catch (err) {
           el.loginError.textContent = err && err.name === 'OperationError' ? '口令不正确' : (err.message || '解锁失败');
         } finally {
           el.loginSubmit.disabled = false;
-          el.loginSubmit.textContent = '验证解锁';
+          el.loginSubmit.textContent = '解密解锁';
         }
       });
 
       el.logoutBtn.addEventListener('click', () => {
-        logoutToReadOnly('已退出站长模式');
+        logoutToReadOnly('已锁定并清除本机口令');
       });
 
       el.undoBtn.addEventListener('click', () => {
@@ -1442,14 +1470,20 @@ import poolAiPayload from '../../data/pool-ai.json';
         if (!savedToken) return;
 
         try {
-          const aiCfg = await decryptPoolAiConfig(savedToken);
+          const [aiCfg, poolData] = await Promise.all([
+            decryptPoolAiConfig(savedToken),
+            decryptPoolData(savedToken),
+          ]);
           decryptedAiConfig = aiCfg;
+          state.pool = loadPoolAfterUnlock(poolData);
           state.token = savedToken;
           state.authed = true;
+          window.dispatchEvent(new CustomEvent('unendev:auth-changed', { detail: { authed: true } }));
           renderAll();
         } catch (err) {
           if (err && err.name === 'OperationError') {
             try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
+            window.dispatchEvent(new CustomEvent('unendev:auth-changed', { detail: { authed: false } }));
           }
         }
       }

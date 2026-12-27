@@ -873,6 +873,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
         try {
           const data = await decryptWithToken(token);
           try { localStorage.setItem(TOKEN_STORAGE_KEY, token); } catch (_) {}
+          window.dispatchEvent(new CustomEvent('unendev:auth-changed', { detail: { authed: true } }));
           if (passInput) passInput.value = '';
           renderUnlocked(data);
         } catch (err) {
@@ -887,6 +888,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
 
       lockBtn?.addEventListener('click', () => {
         try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('unendev:auth-changed', { detail: { authed: false } }));
         clearPrivateCards();
         unlockedBar?.classList.add('hidden');
         unlockToggle?.classList.remove('hidden');
