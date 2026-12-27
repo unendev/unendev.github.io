@@ -132,7 +132,7 @@ URL 密码方案虽然简单，但安全性低，密钥暴露在 URL 中，容�
 
 *   **强化主账户密码**: 编写脚本 (`scripts/update-master-password.js`)，直接将数据库中 `master@example.com` 账户的密码更新为一个强密码的 bcrypt 哈希值
 
-*   **禁用注册功能**: 在 `LoginForm.tsx` 中直接注释掉注册页面的链接。这是一种 UI 层面的禁用，虽然 API 依然存在，但能阻止大部分尝试
+*   **禁用注册功能**: 在 `LoginForm.tsx` 中直接注释掉注册页面的链接。需要注意这只是 UI 层面的隐藏，`/api/auth/register` 后端接口本身仍应加上开关或鉴权拦截，不能只靠前端隐藏（同时切记不要把测试密码或密钥硬编码进仓库脚本）
 
 *   **添加 API 速率限制**: 为避免引入 Redis 等外部依赖，在 `middleware.ts` 中实现了一个基于内存的 `SimpleRateLimit` 类。它使用 `Map` 存储 IP 和请求时间戳，通过滑动窗口算法限制同一 IP 在 1 分钟内最多请求 10 次，并对 `/api/auth/` 路径进行拦截
     ```typescript

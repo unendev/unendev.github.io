@@ -27,7 +27,7 @@ author: 渥奇
 comments: true
 aiCompanion: Antigravity
 pubDate: 2026-12-26T19:15:00+08:00
-title: 从一首俄语角色曲聊开：二游音乐的全球外包、免费广告账本与 Mili 的特例
+title: 二游角色曲的全球外包、免费广告账本与 Mili 的特例
 tags: []
 pillar: narrative
 description: 顺着《明日方舟》干员 Toska（冻河）的角色曲《Тысячу лет спустя》，一路拆解二游角色 EP

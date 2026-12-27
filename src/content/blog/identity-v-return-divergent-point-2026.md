@@ -12,7 +12,7 @@ author: 渥奇
 comments: true
 pubDate: 2026-12-10T12:45:00+08:00
 aiCompanion: Antigravity
-title: 回归《第五人格》撞上《分歧点》：从一首活动 BGM 聊到庄园的倒叙拼图
+title: 回归《第五人格》撞上《分歧点》：活动 BGM 与庄园的倒叙拼图
 tags: []
 pillar: narrative
 description: 本来只是随手查一首美食活动的纯音乐会不会上网易云，顺藤摸瓜聊下来，发现 12 月 10

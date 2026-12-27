@@ -24,7 +24,7 @@ author: 渥奇
 comments: true
 aiCompanion: Antigravity
 pubDate: 2026-12-15T21:45:00+08:00
-title: 从 QQ 空间、2018 年的壁纸到自传式记忆：当时间突然有了参照物
+title: QQ 空间、2018 年的壁纸，与突然有了参照物的时间
 tags: []
 pillar: world
 description: 翻到 2014 年的 QQ 空间动态，看见四年级弟弟正处在当年自己的年纪，一连串零碎的记忆突然涌了出来：服役八九年的老电脑、2017

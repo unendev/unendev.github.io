@@ -28,7 +28,7 @@ legacySlug: "Python-开发-纯-Python"
 
 ### 二、找不到 Rust与缺少 C++ 工具集
 
-安装`opneai`库时，日志指出依赖另一个库`jiter`，而在安装jiter时，日志又指出找不到 Rust 工具链，从而导致安装失败
+安装 `openai` 库时，日志指出依赖另一个库 `jiter`，而在安装 `jiter` 时，日志又指出找不到 Rust 工具链，从而导致安装失败
 
 *   **Rust/C++重写核心逻辑**：经过查阅，我发现这是现代 Python 生态的一个趋势。为了追求极致的性能，许多现代 Python 库（尤其是数据处理和Web框架相关的底层库）的核心部分正采用 Rust 或 C++ 重写，然后通过语言绑定（如 PyO3）暴露给 Python 使用。`jiter` (一个 JIT 编译器) 正是这类库的典型代表。它们不再是纯 Python 代码，而是需要在用户本地编译的原生依赖
 *   **安装Rust**：往 [Rust 官网](https://www.rust-lang.org/tools/install) 下载运行 `rustup-init.exe`。

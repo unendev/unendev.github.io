@@ -263,3 +263,9 @@ const buildInstanceSunburstData = React.useCallback(() => {
 + <Button variant="outline" className="... bg-white/80 dark:bg-gray-700/80 ...">
 ```
 使用带透明度的背景色（`bg-white/90`）并为`dark`模式提供专门的半透明深色背景（`dark:bg-gray-800/90`），确保了亮色与暗色模式下，UI都足够清晰、美观
+
+### 总结
+
+1.  **原子化状态写入**：把“创建任务”和“开始计时”合并成一次 `POST`，从根源上消除乐观更新与二次 `PUT` 之间的刷新回溯窗口。
+2.  **按需聚合与复用**：新增 `instance` 维度统计时直接复用既有筛选器组件，避免数据膨胀后图表失控。
+3.  **响应式与暗色兼容**：用 `lg:grid-cols-2` 兼顾移动端与桌面端空间，并用半透明背景替代复杂渐变以适配暗色扩展。

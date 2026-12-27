@@ -1,5 +1,5 @@
 ---
-title: "使用 n8n 实现 Discord 消息自动化同步至 WebDAV"
+title: "使用 n8n 实现 Discord 消息自动化同步至 Obsidian"
 description: "背景  我之前通过PipeDream + Make.com构建了discord -obsidian工作流，但PipeDream每月额度有限，在测试阶段就几乎耗尽，而Make.com虽无明显额度限制，却对工作场景有严格要求，且Watch Channel Message一个工作流仅能监控一个频道，所以我不得不另寻出路。经过一番周折，我又回到了 n8n  一、从 Discord 到 n8n  n8n 缺少原生的 Discord Trigger"
 pubDate: "2025-08-17"
 pillar: engineering
@@ -33,8 +33,6 @@ n8n 缺少原生的 `Discord Trigger`，`Action`只能选择`On Demand`触发，
 1.  **Bot 创建**: 在 Discord 开发者门户创建 Bot 应用，获取 Token，启用 `MESSAGE CONTENT INTENT` 权限
 
 2.  **脚本编写**: 使用 `discord.py` 库编写脚本，核心逻辑如下：
-
-<!-- end list -->
 
   * 初始化客户端，监听 `on_message` 事件
   * 事件触发时，提取关键字段：`message.content`, `message.author`, `message.channel.name`
@@ -97,7 +95,7 @@ n8n收到数据后需要进行处理，我原本是复用 Make.com 的逻辑，�
 **Code** 节点接收来自 Webhook 的原始 JSON：
 
 1.  **检查附件**: 判断 `body.attachments` 数组是否存在且长度大于零
-2.  **格式化内容**: 如果存在附件，将其 URL 转换为 Markdown 图片格式 `![]() M`；否则生成空字符串。将格式化后的附件字符串与原始文本内容拼接
+2.  **格式化内容**: 如果存在附件，将其 URL 转换为 Markdown 图片格式 `![](url)`；否则生成空字符串。将格式化后的附件字符串与原始文本内容拼接
 3.  **动态路径**: 根据 `body.channel_name` 字段的值，映射到对应的目标文件名（如 `thoughts.md`）
 4.  **输出结构**: 返回一个包含 `finalContent`（完整 Markdown）、`fileName` 和 `timestamp` 的 JSON 对象，供后续节点使用
 
@@ -211,4 +209,4 @@ return {
 
 **最终工作流**:
 
->`Webhook (数据输入) -> Code (数据处理) -> HTTP Request (LLM调用) -> Code (最终格式化) -> HTTP Request (写入仓库)`
+>`Webhook (数据输入) -> Code (数据处理) -> HTTP Request (LLM调用) -> Code (最终格式化) -> HTTP Request (写入 Obsidian)`

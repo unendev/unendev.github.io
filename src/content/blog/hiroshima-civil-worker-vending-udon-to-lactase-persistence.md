@@ -18,7 +18,7 @@ author: 渥奇
 comments: true
 aiCompanion: Antigravity
 pubDate: 2026-12-25T23:50:00+08:00
-title: 从广岛土木工人 30 万日元三餐聊到乳糖酶持久性：公租房、昭和乌冬机、便利店与中西饮食分叉
+title: 广岛土木工人的 30 万日元三餐：公租房、乌冬机与乳糖酶持久性
 tags: []
 pillar: world
 description: 从一条日本广岛土木工人月薪 30 万日元与 1.7 万日元公租房的视频出发，一路追问国内土木现状、昭和离心乌冬贩卖机、24

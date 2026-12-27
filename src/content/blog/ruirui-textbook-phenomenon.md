@@ -15,7 +15,7 @@ author: 渥奇
 comments: true
 aiCompanion: Antigravity
 pubDate: 2026-12-10T21:52:00+08:00
-title: 从“锐锐”出圈聊开去：当教辅插画撞上二次元二创与教材审美记忆
+title: “锐锐”出圈：教辅插画撞上二次元二创与教材审美记忆
 tags: []
 pillar: narrative
 description: 围绕云南美术出版社《爱教学》数学教辅角色“锐锐”在 B 站与同人圈的走红，梳理原书设定、二创扩散边界以及网友对几代教材插画的集体对比。

@@ -20,7 +20,7 @@ author: 渥奇
 comments: true
 aiCompanion: Antigravity
 pubDate: 2026-12-09T21:35:00+08:00
-title: 从甲亢哥与 MrBeast 聊开去：全球内容商业、平台账本与叙事生态的演进
+title: 甲亢哥与 MrBeast：全球内容商业、平台账本与叙事生态
 tags: []
 pillar: world
 description: 从一场关于甲亢哥（IShowSpeed）与 MrBeast 体量悬殊的闲聊出发，一路推演到 YouTube 与 B
