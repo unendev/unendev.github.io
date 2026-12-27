@@ -10,7 +10,7 @@ entities:
   - Reddit Devvit
 topics:
   - 外部观察
-  - AI工程
+  - AI 工程
   - 独立开发
 author: 渥奇
 comments: true
