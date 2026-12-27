@@ -239,8 +239,8 @@ const jsonLd = {
         </nav>
       </main>
 
-      <!-- Right Floating Table of Contents (TOC) - Now visible on ALL screens >= 1024px (lg & xl) -->
-      {tocHeadings.length > 0 && (
+      <!-- Right Floating Table of Contents (TOC) - Only show when >= 2 headings -->
+      {tocHeadings.length >= 2 && (
         <aside class="hidden lg:block lg:col-span-4 xl:col-span-3">
           <div class="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pr-2">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
@@ -265,7 +265,7 @@ const jsonLd = {
     </div>
 
     <!-- Mobile / Tablet TOC Drawer & Trigger Button (< 1024px) -->
-    {tocHeadings.length > 0 && (
+    {tocHeadings.length >= 2 && (
       <div class="lg:hidden">
         <!-- Floating Mobile TOC Button -->
         <button
