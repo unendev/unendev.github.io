@@ -14,7 +14,7 @@ const latestObs = observations[0];
 ---
 <BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION}>
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-14">
-    <section aria-label="卷首与外部观察" class="mb-10 pb-8 md:pb-10 border-b border-[#23304a]/70 grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-12 items-center">
+    <section aria-label="卷首与外部观察" class="mb-5 pb-8 md:pb-9 border-b border-[#23304a]/70 grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-12 items-center">
       <div class="lg:col-span-2 min-w-0 lg:min-h-[5.5rem] flex items-center">
         <blockquote id="rotating-quote" class="text-xl sm:text-2xl lg:text-[26px] font-serif font-medium text-slate-100 leading-relaxed transition-opacity duration-500">
           “{QUOTES[0]}”
@@ -52,14 +52,14 @@ const latestObs = observations[0];
       </a>
     </section>
 
-    <nav aria-label="阅读入口" class="grid grid-cols-3 gap-2 sm:gap-3 mb-10 md:mb-12">
+    <nav aria-label="阅读入口" class="flex flex-wrap items-baseline gap-x-8 gap-y-2.5 mb-9 md:mb-11 pb-5 border-b border-[#23304a]/50">
       {Object.values(PILLARS).map(p => (
-        <a href={`/pillar/${p.id}/`} class="rounded-xl border border-[#23304a] bg-[#111827]/60 px-3 py-3 sm:px-5 sm:py-4 hover:border-slate-500 transition-colors">
-          <span class="block text-xs sm:text-sm font-semibold text-slate-200 [text-wrap:balance]">{p.icon} {p.name}</span>
-          <span class="hidden sm:block text-xs text-slate-400 mt-1">{p.tagline}</span>
-          <span class="block text-[11px] font-mono text-slate-500 mt-1.5 sm:mt-2">{posts.filter(post => post.data.pillar === p.id).length} 篇记录</span>
+        <a href={`/pillar/${p.id}/`} class="group inline-flex items-baseline gap-2 text-slate-200 hover:text-sky-300 transition-colors">
+          <span class="font-serif text-base sm:text-lg font-medium tracking-wide border-b border-transparent group-hover:border-sky-400/70 pb-0.5 transition-colors">{p.name}</span>
+          <span class="text-[11px] font-mono text-slate-500 group-hover:text-sky-400/80 transition-colors">{posts.filter(post => post.data.pillar === p.id).length}</span>
         </a>
       ))}
+      <a href="/essays/" class="sm:ml-auto text-xs text-slate-500 hover:text-slate-300 transition-colors">全部归档 →</a>
     </nav>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-12 items-start">
