@@ -10,7 +10,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
 
 <BaseLayout title="橱窗" description="不归入正文与短札的私人偏好切片：最近在听、精选歌曲、画册收藏与藏书。">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
-    <header class="mb-10 pb-6 border-b border-[#23304a]/70">
+    <header class="mb-6 pb-6 border-b border-[#23304a]/70">
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-serif font-semibold text-slate-100">橱窗</h1>
@@ -33,8 +33,68 @@ const publicComicCount = SHOWCASE_COMICS.length;
       </div>
     </header>
 
+    <!-- Sticky Category Filter Tabs -->
+    <nav
+      id="showcase-tabs"
+      aria-label="橱窗分区"
+      class="sticky top-16 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 mb-10 bg-[#090d16]/90 backdrop-blur-md border-b border-[#23304a]/60"
+    >
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button
+          type="button"
+          data-tab="all"
+          aria-pressed="true"
+          class="showcase-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-sky-950/50 text-sky-300 border-sky-500/40"
+        >
+          <span>全部</span>
+        </button>
+        <button
+          type="button"
+          data-tab="music"
+          aria-pressed="false"
+          class="showcase-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-transparent text-slate-400 border-transparent hover:text-slate-100 hover:bg-slate-800/50"
+        >
+          <span>音乐</span>
+          <span data-tab-count="music" class="text-[11px] font-mono opacity-70">{RECENT_TRACKS.length + FEATURED_TRACKS.length}</span>
+        </button>
+        <button
+          type="button"
+          data-tab="characters"
+          aria-pressed="false"
+          class:list={[
+            'showcase-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-transparent text-slate-400 border-transparent hover:text-slate-100 hover:bg-slate-800/50',
+            publicCharCount === 0 && 'hidden',
+          ]}
+        >
+          <span>佳人</span>
+          <span data-tab-count="characters" class="text-[11px] font-mono opacity-70">{publicCharCount}</span>
+        </button>
+        <button
+          type="button"
+          data-tab="comics"
+          aria-pressed="false"
+          class:list={[
+            'showcase-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-transparent text-slate-400 border-transparent hover:text-slate-100 hover:bg-slate-800/50',
+            publicComicCount === 0 && 'hidden',
+          ]}
+        >
+          <span>{COMIC_SECTION_TITLE}</span>
+          <span data-tab-count="comics" class="text-[11px] font-mono opacity-70">{publicComicCount}</span>
+        </button>
+        <button
+          type="button"
+          data-tab="books"
+          aria-pressed="false"
+          class="showcase-tab shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-transparent text-slate-400 border-transparent hover:text-slate-100 hover:bg-slate-800/50"
+        >
+          <span>藏书</span>
+          <span data-tab-count="books" class="text-[11px] font-mono opacity-70">{SHOWCASE_BOOKS.length}</span>
+        </button>
+      </div>
+    </nav>
+
     <!-- Recent Listening Section -->
-    <section aria-labelledby="recent-heading" class="mb-14">
+    <section data-showcase-group="music" aria-labelledby="recent-heading" class="mb-14">
       <div class="flex items-center justify-between gap-4 mb-6">
         <div class="flex items-baseline gap-3">
           <h2 id="recent-heading" class="text-xl font-serif font-semibold text-slate-100">最近在听</h2>
@@ -81,7 +141,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
     </section>
 
     <!-- Featured Songs Section -->
-    <section aria-labelledby="songs-heading" class="mb-14">
+    <section data-showcase-group="music" aria-labelledby="songs-heading" class="mb-14">
       <div class="flex items-baseline gap-3 mb-6">
         <h2 id="songs-heading" class="text-xl font-serif font-semibold text-slate-100">歌曲</h2>
         <span class="text-xs text-slate-500">常驻心头好</span>
@@ -120,6 +180,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
     <!-- Characters Section -->
     <section
       id="characters-section"
+      data-showcase-group="characters"
       aria-labelledby="characters-heading"
       class:list={['mb-14', publicCharCount === 0 && 'hidden']}
     >
@@ -130,7 +191,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
         </div>
       </div>
 
-      <div id="characters-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div id="characters-grid" class="columns-1 sm:columns-2 lg:columns-3 gap-5">
         {SHOWCASE_CHARACTERS.map((char) => {
           const isImageModal = !/^https?:\/\//i.test(char.url);
           return (
@@ -140,7 +201,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
             rel={isImageModal ? undefined : 'noopener noreferrer'}
             data-lightbox-src={isImageModal ? char.image : undefined}
             data-lightbox-title={isImageModal ? `${char.name}${char.work ? ` · 《${char.work}》` : ''}` : undefined}
-            class="group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
+            class="group block break-inside-avoid mb-5 rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors"
           >
             <div class="relative overflow-hidden bg-[#090d16]">
               <div class:list={[char.aspect === 'portrait' ? 'aspect-[3/4]' : 'aspect-video', 'w-full overflow-hidden']}>
@@ -152,17 +213,17 @@ const publicComicCount = SHOWCASE_COMICS.length;
                   class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
                 />
               </div>
-              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090d16]/85 to-transparent" />
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#090d16]/85 to-transparent" />
             </div>
 
-            <div class="p-5">
-              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                <h3 class="text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
+            <div class="p-4">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+                <h3 class="text-base font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
                   {char.name}
                 </h3>
                 {char.work && <span class="text-xs text-sky-300/90">《{char.work}》</span>}
               </div>
-              <p class="text-sm text-slate-300 leading-relaxed mb-4">{char.note}</p>
+              <p class="text-xs text-slate-300 leading-relaxed mb-3.5">{char.note}</p>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap gap-1.5">
                   {char.tags.map((tag) => (
@@ -183,6 +244,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
     <!-- Comics Section -->
     <section
       id="comics-section"
+      data-showcase-group="comics"
       aria-labelledby="comics-heading"
       class:list={['mb-14', publicComicCount === 0 && 'hidden']}
     >
@@ -251,7 +313,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
     </section>
 
     <!-- Books Section -->
-    <section aria-labelledby="books-heading">
+    <section data-showcase-group="books" aria-labelledby="books-heading">
       <div class="flex items-baseline justify-between gap-4 mb-6">
         <div class="flex items-baseline gap-3">
           <h2 id="books-heading" class="text-xl font-serif font-semibold text-slate-100">藏书</h2>
@@ -424,6 +486,13 @@ const publicComicCount = SHOWCASE_COMICS.length;
       const gridEl = document.getElementById('characters-grid');
       const comicsSectionEl = document.getElementById('comics-section');
       const comicsGridEl = document.getElementById('comics-grid');
+      const tabsNav = document.getElementById('showcase-tabs');
+      const tabButtons = Array.from(document.querySelectorAll('#showcase-tabs [data-tab]'));
+      const groupSections = Array.from(document.querySelectorAll('[data-showcase-group]'));
+      const VALID_TABS = new Set(['all', 'music', 'characters', 'comics', 'books']);
+      let activeTab = 'all';
+      let currentPrivateCharCount = 0;
+      let currentPrivateComicCount = 0;
       const unlockToggle = document.getElementById('showcase-unlock-toggle');
       const unlockForm = document.getElementById('showcase-unlock-form');
       const passInput = document.getElementById('showcase-passphrase');
@@ -505,7 +574,55 @@ const publicComicCount = SHOWCASE_COMICS.length;
         return JSON.parse(new TextDecoder().decode(decryptedBuf));
       }
 
+      function getGroupTotal(group) {
+        if (group === 'characters') return Number(countsEl?.dataset.publicChars || 0) + currentPrivateCharCount;
+        if (group === 'comics') return Number(countsEl?.dataset.publicComics || 0) + currentPrivateComicCount;
+        if (group === 'music') return Number(countsEl?.dataset.recent || 0) + Number(countsEl?.dataset.featured || 0);
+        if (group === 'books') return Number(countsEl?.dataset.books || 0);
+        return 1;
+      }
+
+      function applyActiveTab(tab, opts) {
+        const nextTab = VALID_TABS.has(tab) && (tab === 'all' || getGroupTotal(tab) > 0) ? tab : 'all';
+        activeTab = nextTab;
+
+        tabButtons.forEach((btn) => {
+          const t = btn.getAttribute('data-tab');
+          const isSelected = t === activeTab;
+          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          btn.classList.toggle('bg-sky-950/50', isSelected);
+          btn.classList.toggle('text-sky-300', isSelected);
+          btn.classList.toggle('border-sky-500/40', isSelected);
+          btn.classList.toggle('bg-transparent', !isSelected);
+          btn.classList.toggle('text-slate-400', !isSelected);
+          btn.classList.toggle('border-transparent', !isSelected);
+        });
+
+        groupSections.forEach((sec) => {
+          const group = sec.getAttribute('data-showcase-group');
+          const hasItems = getGroupTotal(group) > 0;
+          const visible = hasItems && (activeTab === 'all' || activeTab === group);
+          sec.classList.toggle('hidden', !visible);
+        });
+
+        if (opts && opts.updateHash) {
+          const url = new URL(window.location.href);
+          url.hash = activeTab === 'all' ? '' : activeTab;
+          try { history.replaceState(null, '', url.pathname + url.search + url.hash); } catch (_) {}
+        }
+
+        if (opts && opts.scrollToTop && tabsNav) {
+          const navRect = tabsNav.getBoundingClientRect();
+          if (navRect.top <= 66) {
+            const targetTop = Math.max(0, window.scrollY + navRect.top - 72);
+            window.scrollTo({ top: targetTop, behavior: 'smooth' });
+          }
+        }
+      }
+
       function updateCounts(privateCharCount, privateComicCount) {
+        currentPrivateCharCount = Number(privateCharCount) || 0;
+        currentPrivateComicCount = Number(privateComicCount) || 0;
         if (!countsEl) return;
         const recent = Number(countsEl.dataset.recent || 0);
         const featured = Number(countsEl.dataset.featured || 0);
@@ -513,13 +630,26 @@ const publicComicCount = SHOWCASE_COMICS.length;
         const pubComics = Number(countsEl.dataset.publicComics || 0);
         const comicLabel = String(countsEl.dataset.comicLabel || '画册');
         const books = Number(countsEl.dataset.books || 0);
-        const totalChars = pubChars + (Number(privateCharCount) || 0);
-        const totalComics = pubComics + (Number(privateComicCount) || 0);
+        const totalChars = pubChars + currentPrivateCharCount;
+        const totalComics = pubComics + currentPrivateComicCount;
         const parts = [`${recent} 首最近在听`, `${featured} 首精选`];
         if (totalChars > 0) parts.push(`${totalChars} 位佳人`);
         if (totalComics > 0) parts.push(`${totalComics} 本${comicLabel}`);
         parts.push(`${books} 本藏书`);
         countsEl.textContent = parts.join(' · ');
+
+        const charCountEl = document.querySelector('[data-tab-count="characters"]');
+        if (charCountEl) charCountEl.textContent = String(totalChars);
+        const comicCountEl = document.querySelector('[data-tab-count="comics"]');
+        if (comicCountEl) comicCountEl.textContent = String(totalComics);
+
+        tabButtons.forEach((btn) => {
+          const t = btn.getAttribute('data-tab');
+          if (t === 'characters') btn.classList.toggle('hidden', totalChars === 0);
+          if (t === 'comics') btn.classList.toggle('hidden', totalComics === 0);
+        });
+
+        applyActiveTab(activeTab, { updateHash: false, scrollToTop: false });
       }
 
       function buildCharacterCard(char) {
@@ -544,7 +674,7 @@ const publicComicCount = SHOWCASE_COMICS.length;
           });
         }
         a.dataset.privateItem = '1';
-        a.className = 'group block rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors';
+        a.className = 'group block break-inside-avoid mb-5 rounded-2xl border border-[#23304a] bg-[#111827]/60 overflow-hidden hover:border-sky-500/50 hover:bg-[#111827]/90 transition-colors';
 
         const mediaWrap = document.createElement('div');
         mediaWrap.className = 'relative overflow-hidden bg-[#090d16]';
@@ -552,25 +682,25 @@ const publicComicCount = SHOWCASE_COMICS.length;
         aspectWrap.className = `${char.aspect === 'portrait' ? 'aspect-[3/4]' : 'aspect-video'} w-full overflow-hidden`;
         const img = document.createElement('img');
         img.src = String(char.image || '');
-        img.alt = `${char.name || ''}（${char.work || ''}）`;
+        img.alt = char.work ? `${char.name || ''}（${char.work}）` : String(char.name || '');
         img.loading = 'lazy';
         img.decoding = 'async';
         img.className = 'w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500';
         aspectWrap.appendChild(img);
         const grad = document.createElement('div');
-        grad.className = 'pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090d16]/85 to-transparent';
+        grad.className = 'pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#090d16]/85 to-transparent';
         mediaWrap.appendChild(aspectWrap);
         mediaWrap.appendChild(grad);
 
         const body = document.createElement('div');
-        body.className = 'p-5';
+        body.className = 'p-4';
 
         const topRow = document.createElement('div');
-        topRow.className = 'flex flex-wrap items-baseline justify-between gap-2 mb-2';
+        topRow.className = 'flex flex-wrap items-baseline justify-between gap-2 mb-1.5';
         const titleWrap = document.createElement('div');
         titleWrap.className = 'flex items-center gap-2';
         const h3 = document.createElement('h3');
-        h3.className = 'text-lg font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors';
+        h3.className = 'text-base font-serif font-semibold text-slate-100 group-hover:text-sky-300 transition-colors';
         h3.textContent = String(char.name || '');
         const badge = document.createElement('span');
         badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30';
@@ -581,10 +711,10 @@ const publicComicCount = SHOWCASE_COMICS.length;
         workSpan.className = 'text-xs text-sky-300/90';
         workSpan.textContent = char.work ? `《${char.work}》` : '';
         topRow.appendChild(titleWrap);
-        topRow.appendChild(workSpan);
+        if (char.work) topRow.appendChild(workSpan);
 
         const noteP = document.createElement('p');
-        noteP.className = 'text-sm text-slate-300 leading-relaxed mb-4';
+        noteP.className = 'text-xs text-slate-300 leading-relaxed mb-3.5';
         noteP.textContent = String(char.note || '');
 
         const bottomRow = document.createElement('div');
@@ -893,6 +1023,19 @@ const publicComicCount = SHOWCASE_COMICS.length;
         unlockedBar?.classList.add('hidden');
         unlockToggle?.classList.remove('hidden');
       });
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = btn.getAttribute('data-tab') || 'all';
+          applyActiveTab(t, { updateHash: true, scrollToTop: true });
+        });
+      });
+
+      const initialHashTab = window.location.hash.replace(/^#/, '');
+      if (VALID_TABS.has(initialHashTab)) {
+        activeTab = initialHashTab;
+        applyActiveTab(activeTab, { updateHash: false, scrollToTop: false });
+      }
 
       try {
         const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
