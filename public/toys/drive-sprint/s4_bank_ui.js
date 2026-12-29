@@ -2,12 +2,15 @@
   'use strict';
 
   const STORAGE_KEY = 'drive_sprint_s4_bank_v1';
+  const UI_STORAGE_KEY = 'drive_sprint_s4_ui_v1';
   const BANK = Array.isArray(window.S4_BANK) ? window.S4_BANK : [];
   const META = window.S4_BANK_META || { version: '', count: BANK.length };
 
+  const savedUi = loadUiState();
   const st = {
-    filter: 'multi',
+    filter: savedUi.filter || 'multi',
     cursor: 0,
+    cursors: savedUi.cursors || {},
     progress: loadProgress(),
     answered: false,
     pickedMulti: new Set(),
@@ -15,6 +18,7 @@
     mockList: [],
     mockAnswers: {}
   };
+  st.cursor = resolveCursorForFilter(st.filter);
 
   function loadProgress() {
     try {
@@ -22,6 +26,81 @@
       return raw ? JSON.parse(raw) : {};
     } catch (_) {
       return {};
+    }
+  }
+
+  function loadUiState() {
+    try {
+      const raw = localStorage.getItem(UI_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveUiState() {
+    try {
+      localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({
+        filter: st.filter,
+        cursors: st.cursors
+      }));
+    } catch (_) {}
+  }
+
+  function listForFilter(f) {
+    if (f === 'all') return BANK;
+    if (f === 'hard') return BANK.filter(q => statusOf(q.id) === 'hard');
+    if (f === 'fuzzy') return BANK.filter(q => statusOf(q.id) === 'fuzzy');
+    if (f === 'mastered') return BANK.filter(q => statusOf(q.id) === 'mastered');
+    if (f === 'multi') return BANK.filter(q => q.tx === 3);
+    if (f === 'err20_only') return BANK.filter(q => q.tx !== 3 && q.err >= 20).slice().sort((a, b) => b.err - a.err);
+    if (f === 'rest') return BANK.filter(q => q.tx !== 3 && q.err < 20);
+    const rank = { hard: 0, fuzzy: 1, unseen: 2 };
+    return BANK
+      .filter(q => statusOf(q.id) !== 'mastered')
+      .sort((a, b) => rank[statusOf(a.id)] - rank[statusOf(b.id)]);
+  }
+
+  function resolveCursorForFilter(f) {
+    const list = listForFilter(f);
+    if (list.length === 0) return 0;
+    const saved = st.cursors[f];
+    // For mastered/hard/fuzzy lists, just clamp saved index
+    if (f === 'hard' || f === 'fuzzy' || f === 'mastered') {
+      if (saved && saved.id !== undefined) {
+        const idx = list.findIndex(q => q.id === saved.id);
+        if (idx >= 0) return idx;
+      }
+      return 0;
+    }
+    // For study stage lists (multi / err20_only / rest / all / queue):
+    // 1) Try saved question ID; if still not mastered, resume right there
+    if (saved && saved.id !== undefined) {
+      const idx = list.findIndex(q => q.id === saved.id);
+      if (idx >= 0 && statusOf(list[idx].id) !== 'mastered') {
+        return idx;
+      }
+      // If saved question is already mastered, jump to first non-mastered after it
+      if (idx >= 0) {
+        for (let i = idx + 1; i < list.length; i++) {
+          if (statusOf(list[i].id) !== 'mastered') return i;
+        }
+      }
+    }
+    // 2) Otherwise jump to the first unseen / non-mastered question
+    const firstUnseen = list.findIndex(q => statusOf(q.id) === 'unseen');
+    if (firstUnseen >= 0) return firstUnseen;
+    const firstUnmastered = list.findIndex(q => statusOf(q.id) !== 'mastered');
+    return firstUnmastered >= 0 ? firstUnmastered : 0;
+  }
+
+  function rememberPosition() {
+    if (st.mockMode) return;
+    const list = currentList();
+    const q = list[st.cursor];
+    if (q) {
+      st.cursors[st.filter] = { id: q.id, index: st.cursor };
+      saveUiState();
     }
   }
 
@@ -66,19 +145,7 @@
 
   function currentList() {
     if (st.mockMode) return st.mockList;
-    const f = st.filter;
-    if (f === 'all') return BANK;
-    if (f === 'hard') return BANK.filter(q => statusOf(q.id) === 'hard');
-    if (f === 'fuzzy') return BANK.filter(q => statusOf(q.id) === 'fuzzy');
-    if (f === 'mastered') return BANK.filter(q => statusOf(q.id) === 'mastered');
-    if (f === 'multi') return BANK.filter(q => q.tx === 3);
-    if (f === 'err20_only') return BANK.filter(q => q.tx !== 3 && q.err >= 20).slice().sort((a, b) => b.err - a.err);
-    if (f === 'rest') return BANK.filter(q => q.tx !== 3 && q.err < 20);
-    // queue: hard > fuzzy > unseen, excludes mastered
-    const rank = { hard: 0, fuzzy: 1, unseen: 2 };
-    return BANK
-      .filter(q => statusOf(q.id) !== 'mastered')
-      .sort((a, b) => rank[statusOf(a.id)] - rank[statusOf(b.id)]);
+    return listForFilter(st.filter);
   }
 
   function renderStats() {
@@ -208,11 +275,11 @@
     if (!ok) {
       st.progress[q.id] = 'hard';
       saveProgress();
+      rememberPosition();
     } else if (statusOf(q.id) === 'unseen') {
-      // keep unseen as mastered? Better let user confirm or mark mastered gently:
-      // Leave auto-mark conservative: only wrong -> hard; right -> mastered if single? No, mark mastered so queue shrinks naturally!
       st.progress[q.id] = 'mastered';
       saveProgress();
+      rememberPosition();
     }
   }
 
@@ -269,6 +336,7 @@
     st.answered = false;
     st.pickedMulti = new Set();
     st._lastSingle = '';
+    rememberPosition();
     render();
   }
 
@@ -336,6 +404,7 @@
     } else {
       st.cursor = (st.cursor + 1) % list.length;
     }
+    rememberPosition();
     render();
   }
 
@@ -368,6 +437,8 @@
     if (!window.confirm('确定清空「科四全题库 1623 题」的全部掌握度记录？')) return;
     st.progress = {};
     saveProgress();
+    st.cursors = {};
+    saveUiState();
     st.mockMode = false;
     st.cursor = 0;
     st.answered = false;
@@ -388,10 +459,11 @@
       st.mockMode = false;
       document.getElementById('bankMockSummary').style.display = 'none';
       st.filter = btn.dataset.bfilter;
-      st.cursor = 0;
+      st.cursor = resolveCursorForFilter(st.filter);
       st.answered = false;
       st.pickedMulti = new Set();
       st._lastSingle = '';
+      rememberPosition();
       render();
     });
   });
