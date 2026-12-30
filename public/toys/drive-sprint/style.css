@@ -20,8 +20,16 @@
   --mastered: #059669;
   --mastered-bg: #ECFDF5;
   --mastered-border: #A7F3D0;
-  --toast-bg: #111827;
+  --toast-bg: #1F2937;
   --toast-text: #FFFFFF;
+  --toast-border: transparent;
+  --primary-bg: #1F2937;
+  --primary-bg-hover: #111827;
+  --primary-text: #FFFFFF;
+  --primary-border: #1F2937;
+  --pill-active-bg: #1F2937;
+  --pill-active-text: #FFFFFF;
+  --pill-active-border: #1F2937;
   --rate-key-bg: rgba(0, 0, 0, 0.06);
   --radius: 12px;
 }
@@ -48,8 +56,16 @@
   --mastered: #34D399;
   --mastered-bg: #122920;
   --mastered-border: #1F513E;
-  --toast-bg: #E8E8E6;
-  --toast-text: #111827;
+  --toast-bg: #2A2A2E;
+  --toast-text: #E8E8E6;
+  --toast-border: #404040;
+  --primary-bg: #263345;
+  --primary-bg-hover: #2E3E54;
+  --primary-text: #DBEAFE;
+  --primary-border: #3B516E;
+  --pill-active-bg: #2D323A;
+  --pill-active-text: #E8E8E6;
+  --pill-active-border: #566173;
   --rate-key-bg: rgba(255, 255, 255, 0.12);
 }
 
@@ -224,9 +240,9 @@ body {
 }
 
 .pill.active {
-  background: var(--text);
-  color: var(--btn-contrast-text);
-  border-color: var(--text);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  border-color: var(--pill-active-border);
   font-weight: 500;
 }
 
@@ -239,10 +255,19 @@ body {
 }
 
 .btn-primary {
-  background: var(--text);
-  color: var(--btn-contrast-text);
-  border: 1px solid var(--text);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  border: 1px solid var(--primary-border);
   padding: 9px 16px;
+  transition: background 0.12s ease;
+}
+
+.btn-primary:hover {
+  background: var(--primary-bg-hover);
+}
+
+.btn-primary:active {
+  filter: brightness(0.95);
 }
 
 .btn-secondary {
@@ -259,6 +284,7 @@ body {
 
 .btn-text {
   background: transparent;
+  color: var(--muted);
   border: none;
   padding: 4px 6px;
   font-size: 12px;
@@ -572,6 +598,7 @@ body {
   transform: translateX(-50%);
   background: var(--toast-bg);
   color: var(--toast-text);
+  border: 1px solid var(--toast-border);
   font-size: 13px;
   padding: 7px 14px;
   border-radius: 999px;
@@ -670,7 +697,7 @@ body {
 .bank-opt:active { background: var(--soft); }
 .bank-opt.selected {
   background: var(--soft);
-  border-color: var(--text);
+  border-color: var(--primary-border);
   font-weight: 600;
 }
 .bank-opt.correct {
