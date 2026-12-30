@@ -745,6 +745,16 @@ body {
   color: var(--hard);
 }
 
+.bank-note {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
 .bank-nav-row {
   display: flex;
   align-items: center;

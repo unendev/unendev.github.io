@@ -257,7 +257,18 @@
       if (q.err > 0) extra.push(`全网错误率 ${q.err}%`);
       if (q.t > 0) extra.push(`平均耗时 ${q.t}s`);
       if (q.tag) extra.push(`考点：${q.tag}`);
-      fb.textContent = `${statusTxt}${extra.length ? ' · ' + extra.join(' · ') : ''}`;
+      const headTxt = `${statusTxt}${extra.length ? ' · ' + extra.join(' · ') : ''}`;
+      const note = (window.S4_NOTES || {})[q.id];
+      fb.textContent = '';
+      const headEl = document.createElement('div');
+      headEl.textContent = headTxt;
+      fb.appendChild(headEl);
+      if (note) {
+        const noteEl = document.createElement('div');
+        noteEl.className = 'bank-note';
+        noteEl.textContent = note;
+        fb.appendChild(noteEl);
+      }
     } else {
       fb.style.display = 'none';
     }
@@ -424,6 +435,48 @@
     st.answered = true;
     render();
   });
+  function exportMarkedIds() {
+    const hardIds = [];
+    const fuzzyIds = [];
+    BANK.forEach(q => {
+      const s = statusOf(q.id);
+      if (s === 'hard') hardIds.push(q.id);
+      else if (s === 'fuzzy') fuzzyIds.push(q.id);
+    });
+    const total = hardIds.length + fuzzyIds.length;
+    if (total === 0) {
+      toast('暂无不会或模糊的题');
+      return;
+    }
+    const lines = [];
+    if (hardIds.length) lines.push(`不会(${hardIds.length}): ${hardIds.join(',')}`);
+    if (fuzzyIds.length) lines.push(`模糊(${fuzzyIds.length}): ${fuzzyIds.join(',')}`);
+    const payload = lines.join('\n');
+    const done = () => toast(`已复制 ${total} 道错题`);
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = payload;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        done();
+      } catch (_) {
+        window.prompt('复制下面内容发给我：', payload);
+      }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(payload).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  document.getElementById('bankExportBtn').addEventListener('click', exportMarkedIds);
   document.getElementById('bankMockBtn').addEventListener('click', () => {
     if (st.mockMode) {
       if (Object.keys(st.mockAnswers).length > 0 && window.confirm('现在交卷算分？（取消则重新抽一套）')) {
