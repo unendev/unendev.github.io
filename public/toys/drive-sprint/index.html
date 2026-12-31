@@ -16,7 +16,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=3" />
+  <link rel="stylesheet" href="./style.css?v=4" />
 </head>
 <body>
   <header class="topbar">
@@ -112,9 +112,18 @@
             <div class="muted small-txt" id="bankSub">含真实图片 · 做错自动标「不会」· 进度本地保存</div>
           </div>
           <div class="row-actions">
-            <button class="btn-secondary small" id="bankExportBtn">复制错题</button>
+            <button class="btn-secondary small" id="bankSyncBtn">同步</button>
             <button class="btn-secondary small" id="bankMockBtn">50 题模拟</button>
             <button class="btn-text danger" id="bankResetBtn">重置</button>
+          </div>
+        </div>
+        <div class="sync-panel" id="bankSyncPanel" style="display:none">
+          <div class="muted small-txt">线上与局域网互导（自动合并，不会覆盖未包含的题）：</div>
+          <textarea id="bankSyncText" class="sync-textarea" rows="3" placeholder="点「导出进度」生成同步码，或粘贴来自另一端的同步码"></textarea>
+          <div class="sync-actions">
+            <button class="btn-secondary small" id="bankSyncExportBtn" type="button">导出进度</button>
+            <button class="btn-primary small" id="bankSyncImportBtn" type="button">导入合并</button>
+            <button class="btn-text" id="bankSyncCloseBtn" type="button">收起</button>
           </div>
         </div>
         <div class="stats-grid">
@@ -141,6 +150,7 @@
           <div class="filter-group-row">
             <span class="filter-lbl">状态</span>
             <div class="pill-row compact">
+              <button class="pill" data-bfilter="mistakes">错题（不会+模糊）</button>
               <button class="pill" data-bfilter="hard">不会</button>
               <button class="pill" data-bfilter="fuzzy">模糊</button>
               <button class="pill" data-bfilter="queue">未稳过</button>
@@ -207,7 +217,7 @@
   <script src="./data.js"></script>
   <script src="./s4_bank.js"></script>
   <script src="./app.js"></script>
-  <script src="./s4_notes.js?v=1"></script>
-  <script src="./s4_bank_ui.js?v=3"></script>
+  <script src="./s4_notes.js?v=3"></script>
+  <script src="./s4_bank_ui.js?v=4"></script>
 </body>
 </html>

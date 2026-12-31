@@ -12,6 +12,7 @@
     cursor: 0,
     cursors: savedUi.cursors || {},
     progress: loadProgress(),
+    wrongPicks: {},
     answered: false,
     pickedMulti: new Set(),
     mockMode: false,
@@ -38,6 +39,25 @@
     }
   }
 
+  let syncTimer = null;
+  const IS_LOCAL_SYNC = location.hostname !== 'unendev.github.io' && location.protocol.startsWith('http');
+
+  function pushStateToServer() {
+    if (!IS_LOCAL_SYNC) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      fetch('/api/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          progress: st.progress,
+          wrongPicks: st.wrongPicks,
+          ui: { filter: st.filter, cursors: st.cursors }
+        })
+      }).catch(() => {});
+    }, 150);
+  }
+
   function saveUiState() {
     try {
       localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({
@@ -45,10 +65,12 @@
         cursors: st.cursors
       }));
     } catch (_) {}
+    pushStateToServer();
   }
 
   function listForFilter(f) {
     if (f === 'all') return BANK;
+    if (f === 'mistakes') return BANK.filter(q => { const s = statusOf(q.id); return s === 'hard' || s === 'fuzzy'; });
     if (f === 'hard') return BANK.filter(q => statusOf(q.id) === 'hard');
     if (f === 'fuzzy') return BANK.filter(q => statusOf(q.id) === 'fuzzy');
     if (f === 'mastered') return BANK.filter(q => statusOf(q.id) === 'mastered');
@@ -66,7 +88,7 @@
     if (list.length === 0) return 0;
     const saved = st.cursors[f];
     // For mastered/hard/fuzzy lists, just clamp saved index
-    if (f === 'hard' || f === 'fuzzy' || f === 'mastered') {
+    if (f === 'mistakes' || f === 'hard' || f === 'fuzzy' || f === 'mastered') {
       if (saved && saved.id !== undefined) {
         const idx = list.findIndex(q => q.id === saved.id);
         if (idx >= 0) return idx;
@@ -108,6 +130,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(st.progress));
     } catch (_) {}
+    pushStateToServer();
   }
 
   function toast(msg) {
@@ -282,9 +305,10 @@
     }
   }
 
-  function recordAuto(q, ok) {
+  function recordAuto(q, ok, userAns) {
     if (!ok) {
       st.progress[q.id] = 'hard';
+      if (userAns) st.wrongPicks[q.id] = userAns;
       saveProgress();
       rememberPosition();
     } else if (statusOf(q.id) === 'unseen') {
@@ -309,7 +333,7 @@
     st.answered = true;
     const ok = key === q.a;
     if (st.mockMode) st.mockAnswers[q.id] = key;
-    recordAuto(q, ok);
+    recordAuto(q, ok, key);
     render();
     if (ok && !st.mockMode) {
       toast('正确，已记为稳过（可随时点底部改标）');
@@ -331,7 +355,7 @@
     st.answered = true;
     const ok = ans === q.a;
     if (st.mockMode) st.mockAnswers[q.id] = ans;
-    recordAuto(q, ok);
+    recordAuto(q, ok, ans);
     render();
     toast(ok ? '多选全对，已记为稳过' : '多选有误，已自动标「不会」');
   }
@@ -435,48 +459,145 @@
     st.answered = true;
     render();
   });
-  function exportMarkedIds() {
-    const hardIds = [];
-    const fuzzyIds = [];
-    BANK.forEach(q => {
-      const s = statusOf(q.id);
-      if (s === 'hard') hardIds.push(q.id);
-      else if (s === 'fuzzy') fuzzyIds.push(q.id);
+  const SYNC_CODE_MAP = { hard: 'h', fuzzy: 'f', mastered: 'm' };
+  const SYNC_CODE_REV = { h: 'hard', f: 'fuzzy', m: 'mastered', hard: 'hard', fuzzy: 'fuzzy', mastered: 'mastered' };
+
+  function buildSyncPayload() {
+    const p = {};
+    Object.keys(st.progress).forEach(id => {
+      const code = SYNC_CODE_MAP[st.progress[id]];
+      if (code) p[id] = code;
     });
-    const total = hardIds.length + fuzzyIds.length;
-    if (total === 0) {
-      toast('暂无不会或模糊的题');
-      return;
+    const out = { v: 1, p };
+    if (Object.keys(st.wrongPicks || {}).length) out.w = st.wrongPicks;
+    if (st.filter || (st.cursors && Object.keys(st.cursors).length)) {
+      out.u = { filter: st.filter, cursors: st.cursors };
     }
-    const lines = [];
-    if (hardIds.length) lines.push(`不会(${hardIds.length}): ${hardIds.join(',')}`);
-    if (fuzzyIds.length) lines.push(`模糊(${fuzzyIds.length}): ${fuzzyIds.join(',')}`);
-    const payload = lines.join('\n');
-    const done = () => toast(`已复制 ${total} 道错题`);
+    return JSON.stringify(out);
+  }
+
+  function copyText(text, okMsg) {
+    const done = () => toast(okMsg);
     const fallback = () => {
-      const ta = document.createElement('textarea');
-      ta.value = payload;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
+      const ta = document.getElementById('bankSyncText');
+      if (ta) {
+        ta.value = text;
+        ta.focus();
+        ta.select();
+      }
       try {
         document.execCommand('copy');
         done();
       } catch (_) {
-        window.prompt('复制下面内容发给我：', payload);
+        toast('已填入框内，长按全选复制');
       }
-      document.body.removeChild(ta);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(payload).then(done, fallback);
+      navigator.clipboard.writeText(text).then(done, fallback);
     } else {
       fallback();
     }
   }
 
-  document.getElementById('bankExportBtn').addEventListener('click', exportMarkedIds);
+  function parseSyncPayload(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return null;
+    if (text.startsWith('{')) {
+      const obj = JSON.parse(text);
+      const srcP = obj.p || obj.progress || {};
+      const progress = {};
+      Object.keys(srcP).forEach(id => {
+        const s = SYNC_CODE_REV[srcP[id]];
+        if (s) progress[id] = s;
+      });
+      const wrongPicks = (obj.w || obj.wrongPicks || {});
+      const ui = obj.u || obj.ui || null;
+      return { progress, wrongPicks, ui };
+    }
+    // Support legacy text format: 不会(N): id1,id2 / 模糊(N): id1,id2
+    const progress = {};
+    let matched = 0;
+    const hardMatch = text.match(/不会[^:：\n]*[:：]\s*([a-zA-Z0-9_,\s]+)/);
+    if (hardMatch) {
+      hardMatch[1].split(/[\s,]+/).filter(Boolean).forEach(id => {
+        if (/^yb_/.test(id)) { progress[id] = 'hard'; matched++; }
+      });
+    }
+    const fuzzyMatch = text.match(/模糊[^:：\n]*[:：]\s*([a-zA-Z0-9_,\s]+)/);
+    if (fuzzyMatch) {
+      fuzzyMatch[1].split(/[\s,]+/).filter(Boolean).forEach(id => {
+        if (/^yb_/.test(id)) { progress[id] = 'fuzzy'; matched++; }
+      });
+    }
+    return matched > 0 ? { progress, wrongPicks: {}, ui: null } : null;
+  }
+
+  const syncBtn = document.getElementById('bankSyncBtn');
+  const syncPanel = document.getElementById('bankSyncPanel');
+  const syncText = document.getElementById('bankSyncText');
+  if (syncBtn && syncPanel) {
+    syncBtn.addEventListener('click', () => {
+      syncPanel.style.display = syncPanel.style.display === 'none' ? 'block' : 'none';
+    });
+  }
+  const syncCloseBtn = document.getElementById('bankSyncCloseBtn');
+  if (syncCloseBtn && syncPanel) {
+    syncCloseBtn.addEventListener('click', () => { syncPanel.style.display = 'none'; });
+  }
+  const syncExportBtn = document.getElementById('bankSyncExportBtn');
+  if (syncExportBtn && syncText) {
+    syncExportBtn.addEventListener('click', () => {
+      const count = Object.keys(st.progress).length;
+      if (count === 0) {
+        toast('暂无进度可导出');
+        return;
+      }
+      const payload = buildSyncPayload();
+      syncText.value = payload;
+      copyText(payload, `已导出并复制 ${count} 题进度`);
+    });
+  }
+  const syncImportBtn = document.getElementById('bankSyncImportBtn');
+  if (syncImportBtn && syncText) {
+    syncImportBtn.addEventListener('click', () => {
+      let parsed = null;
+      try {
+        parsed = parseSyncPayload(syncText.value);
+      } catch (_) {
+        toast('格式无效，请粘贴完整同步码');
+        return;
+      }
+      if (!parsed || Object.keys(parsed.progress).length === 0) {
+        toast('未识别到有效进度');
+        return;
+      }
+      let changed = 0;
+      Object.keys(parsed.progress).forEach(id => {
+        if (st.progress[id] !== parsed.progress[id]) {
+          st.progress[id] = parsed.progress[id];
+          changed++;
+        }
+      });
+      Object.keys(parsed.wrongPicks || {}).forEach(id => {
+        if (parsed.wrongPicks[id]) st.wrongPicks[id] = parsed.wrongPicks[id];
+      });
+      if (parsed.ui) {
+        if (parsed.ui.cursors && typeof parsed.ui.cursors === 'object') {
+          st.cursors = Object.assign({}, st.cursors, parsed.ui.cursors);
+        }
+        if (parsed.ui.filter) st.filter = parsed.ui.filter;
+      }
+      saveProgress();
+      saveUiState();
+      st.cursor = resolveCursorForFilter(st.filter);
+      st.answered = false;
+      st.pickedMulti = new Set();
+      render();
+      toast(`已合并 ${Object.keys(parsed.progress).length} 题（更新 ${changed} 题）`);
+      syncText.value = '';
+      if (syncPanel) syncPanel.style.display = 'none';
+    });
+  }
   document.getElementById('bankMockBtn').addEventListener('click', () => {
     if (st.mockMode) {
       if (Object.keys(st.mockAnswers).length > 0 && window.confirm('现在交卷算分？（取消则重新抽一套）')) {
@@ -520,6 +641,32 @@
       render();
     });
   });
+
+  function pullStateFromServer() {
+    if (!IS_LOCAL_SYNC) return;
+    fetch('/api/state', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data) return;
+        const remoteCount = Object.keys(data.progress || {}).length;
+        const localCount = Object.keys(st.progress || {}).length;
+        if (remoteCount > 0) {
+          st.progress = data.progress;
+          if (data.wrongPicks && typeof data.wrongPicks === 'object') st.wrongPicks = data.wrongPicks;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st.progress)); } catch (_) {}
+          if (data.ui && data.ui.filter) st.filter = data.ui.filter;
+          if (data.ui && data.ui.cursors) st.cursors = data.ui.cursors;
+          try { localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ filter: st.filter, cursors: st.cursors })); } catch (_) {}
+          st.cursor = resolveCursorForFilter(st.filter);
+          render();
+        } else if (localCount > 0) {
+          pushStateToServer();
+        }
+      })
+      .catch(() => {});
+  }
+
+  pullStateFromServer();
 
   window.BANK_UI = { onShow: render, rate, handleKey };
 })();

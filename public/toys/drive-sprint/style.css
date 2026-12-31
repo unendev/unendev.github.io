@@ -35,38 +35,39 @@
 }
 
 [data-theme="dark"] {
-  --bg: #121212;
-  --surface: #1E1E1E;
-  --topbar-bg: rgba(22, 22, 22, 0.96);
-  --border: #2E2E2E;
-  --border-strong: #404040;
-  --text: #E8E8E6;
-  --text-secondary: #C7C7C4;
-  --text-answer: #D8D8D4;
-  --muted: #9A9A96;
-  --soft: #2A2A2A;
-  --btn-contrast-text: #111827;
-  --hard: #F87171;
-  --hard-bg: #2D1818;
-  --hard-border: #5B2626;
-  --fuzzy: #FBBF24;
-  --fuzzy-bg: #2C2311;
-  --fuzzy-border: #594418;
-  --fuzzy-text: #FCD34D;
-  --mastered: #34D399;
-  --mastered-bg: #122920;
-  --mastered-border: #1F513E;
-  --toast-bg: #2A2A2E;
-  --toast-text: #E8E8E6;
-  --toast-border: #404040;
-  --primary-bg: #263345;
-  --primary-bg-hover: #2E3E54;
-  --primary-text: #DBEAFE;
-  --primary-border: #3B516E;
-  --pill-active-bg: #2D323A;
-  --pill-active-text: #E8E8E6;
-  --pill-active-border: #566173;
-  --rate-key-bg: rgba(255, 255, 255, 0.12);
+  color-scheme: dark;
+  --bg: #282a36;
+  --surface: #21222c;
+  --topbar-bg: rgba(33, 34, 44, 0.96);
+  --border: #363949;
+  --border-strong: #4a4e63;
+  --text: #f8f8f2;
+  --text-secondary: #c5cedb;
+  --text-answer: #c5cedb;
+  --muted: #9aa6ba;
+  --soft: #2d303e;
+  --btn-contrast-text: #1c1d26;
+  --hard: #ff6e6e;
+  --hard-bg: rgba(255, 110, 110, 0.13);
+  --hard-border: rgba(255, 110, 110, 0.40);
+  --fuzzy: #ffb86c;
+  --fuzzy-bg: rgba(255, 184, 108, 0.13);
+  --fuzzy-border: rgba(255, 184, 108, 0.40);
+  --fuzzy-text: #ffb86c;
+  --mastered: #50fa7b;
+  --mastered-bg: rgba(80, 250, 123, 0.12);
+  --mastered-border: rgba(80, 250, 123, 0.38);
+  --toast-bg: #21222c;
+  --toast-text: #f8f8f2;
+  --toast-border: #4a4e63;
+  --primary-bg: #bd93f9;
+  --primary-bg-hover: #cdaaff;
+  --primary-text: #1c1d26;
+  --primary-border: #bd93f9;
+  --pill-active-bg: #2d303e;
+  --pill-active-text: #f8f8f2;
+  --pill-active-border: rgba(189, 147, 249, 0.55);
+  --rate-key-bg: rgba(248, 248, 242, 0.12);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -753,6 +754,40 @@ body {
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-line;
+}
+
+.sync-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.sync-textarea {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.sync-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.btn-primary.small {
+  font-size: 13px;
+  padding: 6px 12px;
 }
 
 .bank-nav-row {
