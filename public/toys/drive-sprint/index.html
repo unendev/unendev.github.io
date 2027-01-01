@@ -16,7 +16,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=4" />
+  <link rel="stylesheet" href="./style.css?v=5" />
 </head>
 <body>
   <header class="topbar">
@@ -118,13 +118,27 @@
           </div>
         </div>
         <div class="sync-panel" id="bankSyncPanel" style="display:none">
-          <div class="muted small-txt">线上与局域网互导（自动合并，不会覆盖未包含的题）：</div>
-          <textarea id="bankSyncText" class="sync-textarea" rows="3" placeholder="点「导出进度」生成同步码，或粘贴来自另一端的同步码"></textarea>
-          <div class="sync-actions">
-            <button class="btn-secondary small" id="bankSyncExportBtn" type="button">导出进度</button>
-            <button class="btn-primary small" id="bankSyncImportBtn" type="button">导入合并</button>
+          <div class="row-between">
+            <div class="muted small-txt" id="cloudSyncStatus">云同步：未配置 Token</div>
             <button class="btn-text" id="bankSyncCloseBtn" type="button">收起</button>
           </div>
+          <div class="sync-token-row">
+            <input id="cloudTokenInput" class="sync-input" type="password" placeholder="粘贴 GitHub Token（仅勾选 gist 权限，只存本机）" autocomplete="off" />
+            <button class="btn-primary small" id="cloudTokenSaveBtn" type="button">连接</button>
+          </div>
+          <div class="sync-actions">
+            <button class="btn-secondary small" id="cloudPullBtn" type="button">立即拉取</button>
+            <button class="btn-secondary small" id="cloudPushBtn" type="button">立即保存</button>
+            <button class="btn-text danger" id="cloudDisconnectBtn" type="button">清除 Token</button>
+          </div>
+          <details class="sync-manual">
+            <summary class="muted small-txt">手动导入 / 导出同步码</summary>
+            <textarea id="bankSyncText" class="sync-textarea" rows="3" placeholder="点「导出进度」生成同步码，或粘贴来自另一端的同步码"></textarea>
+            <div class="sync-actions">
+              <button class="btn-secondary small" id="bankSyncExportBtn" type="button">导出进度</button>
+              <button class="btn-primary small" id="bankSyncImportBtn" type="button">导入合并</button>
+            </div>
+          </details>
         </div>
         <div class="stats-grid">
           <div class="stat-item hard"><span class="stat-num" id="bkHard">0</span><span class="stat-lbl">不会</span></div>
@@ -218,6 +232,6 @@
   <script src="./s4_bank.js"></script>
   <script src="./app.js"></script>
   <script src="./s4_notes.js?v=3"></script>
-  <script src="./s4_bank_ui.js?v=4"></script>
+  <script src="./s4_bank_ui.js?v=5"></script>
 </body>
 </html>

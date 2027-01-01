@@ -3,6 +3,9 @@
 
   const STORAGE_KEY = 'drive_sprint_s4_bank_v1';
   const UI_STORAGE_KEY = 'drive_sprint_s4_ui_v1';
+  const TOKEN_STORAGE_KEY = 'drive_sprint_gh_token_v1';
+  const GIST_ID = '68fd08219909fb55147e2482f121ce4e';
+  const GIST_FILE = 'drive-sprint-state.json';
   const BANK = Array.isArray(window.S4_BANK) ? window.S4_BANK : [];
   const META = window.S4_BANK_META || { version: '', count: BANK.length };
 
@@ -40,9 +43,130 @@
   }
 
   let syncTimer = null;
+  let cloudTimer = null;
   const IS_LOCAL_SYNC = location.hostname !== 'unendev.github.io' && location.protocol.startsWith('http');
 
+  function getCloudToken() {
+    try { return (localStorage.getItem(TOKEN_STORAGE_KEY) || '').trim(); } catch (_) { return ''; }
+  }
+
+  function setCloudStatus(msg) {
+    const el = document.getElementById('cloudSyncStatus');
+    if (el) el.textContent = msg;
+  }
+
+  function nowTimeLabel() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function pushStateToCloud(immediate) {
+    const token = getCloudToken();
+    if (!token) return Promise.resolve(false);
+    const run = () => {
+      setCloudStatus('云同步：正在保存...');
+      const payload = {
+        progress: st.progress,
+        wrongPicks: st.wrongPicks,
+        ui: { filter: st.filter, cursors: st.cursors },
+        updatedAt: new Date().toISOString()
+      };
+      return fetch(`https://api.github.com/gists/${GIST_ID}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          files: {
+            [GIST_FILE]: { content: JSON.stringify(payload, null, 2) }
+          }
+        })
+      })
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          setCloudStatus(`云同步：已保存 ${nowTimeLabel()}（${Object.keys(st.progress).length} 题）`);
+          return true;
+        })
+        .catch(err => {
+          setCloudStatus(`云同步失败：${err.message || '网络异常'}`);
+          return false;
+        });
+    };
+    clearTimeout(cloudTimer);
+    if (immediate) return run();
+    cloudTimer = setTimeout(run, 800);
+    return Promise.resolve(true);
+  }
+
+  function mergeRemoteData(data) {
+    if (!data || typeof data !== 'object') return { changed: 0, total: 0 };
+    const remoteP = data.progress && typeof data.progress === 'object' ? data.progress : {};
+    let changed = 0;
+    Object.keys(remoteP).forEach(id => {
+      if (st.progress[id] !== remoteP[id]) {
+        st.progress[id] = remoteP[id];
+        changed++;
+      }
+    });
+    const remoteW = data.wrongPicks && typeof data.wrongPicks === 'object' ? data.wrongPicks : {};
+    Object.keys(remoteW).forEach(id => {
+      if (remoteW[id]) st.wrongPicks[id] = remoteW[id];
+    });
+    if (data.ui && typeof data.ui === 'object') {
+      if (data.ui.cursors && typeof data.ui.cursors === 'object') {
+        st.cursors = Object.assign({}, st.cursors, data.ui.cursors);
+      }
+      if (data.ui.filter) st.filter = data.ui.filter;
+    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st.progress)); } catch (_) {}
+    try { localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ filter: st.filter, cursors: st.cursors })); } catch (_) {}
+    st.cursor = resolveCursorForFilter(st.filter);
+    render();
+    return { changed, total: Object.keys(remoteP).length };
+  }
+
+  function pullStateFromCloud(showToastOnDone) {
+    const token = getCloudToken();
+    if (!token) {
+      setCloudStatus('云同步：未配置 Token（仅本机保存）');
+      return Promise.resolve(false);
+    }
+    setCloudStatus('云同步：正在拉取...');
+    return fetch(`https://api.github.com/gists/${GIST_ID}?_=${Date.now()}`, {
+      cache: 'no-store',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json'
+      }
+    })
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then(gist => {
+        const file = gist && gist.files && gist.files[GIST_FILE];
+        if (!file || !file.content) throw new Error('未找到云端进度文件');
+        const data = JSON.parse(file.content);
+        const res = mergeRemoteData(data);
+        setCloudStatus(`云同步：已连接 ${nowTimeLabel()}（${Object.keys(st.progress).length} 题）`);
+        if (showToastOnDone) toast(`已从云端拉取 ${res.total} 题（更新 ${res.changed} 题）`);
+        // If local had more entries than remote, push merged state back
+        if (Object.keys(st.progress).length > res.total) {
+          pushStateToCloud(false);
+        }
+        return true;
+      })
+      .catch(err => {
+        setCloudStatus(`云同步失败：${err.message || '请检查 Token'}`);
+        if (showToastOnDone) toast('云端拉取失败，请检查 Token');
+        return false;
+      });
+  }
+
   function pushStateToServer() {
+    pushStateToCloud(false);
     if (!IS_LOCAL_SYNC) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
@@ -535,6 +659,49 @@
   const syncBtn = document.getElementById('bankSyncBtn');
   const syncPanel = document.getElementById('bankSyncPanel');
   const syncText = document.getElementById('bankSyncText');
+  const cloudTokenInput = document.getElementById('cloudTokenInput');
+  const cloudTokenSaveBtn = document.getElementById('cloudTokenSaveBtn');
+  const cloudPullBtn = document.getElementById('cloudPullBtn');
+  const cloudPushBtn = document.getElementById('cloudPushBtn');
+  const cloudDisconnectBtn = document.getElementById('cloudDisconnectBtn');
+
+  if (cloudTokenInput) {
+    cloudTokenInput.value = getCloudToken();
+  }
+  if (cloudTokenSaveBtn && cloudTokenInput) {
+    cloudTokenSaveBtn.addEventListener('click', () => {
+      const val = cloudTokenInput.value.trim();
+      if (!val) {
+        toast('请先粘贴 Token');
+        return;
+      }
+      try { localStorage.setItem(TOKEN_STORAGE_KEY, val); } catch (_) {}
+      pullStateFromCloud(true);
+    });
+  }
+  if (cloudPullBtn) {
+    cloudPullBtn.addEventListener('click', () => pullStateFromCloud(true));
+  }
+  if (cloudPushBtn) {
+    cloudPushBtn.addEventListener('click', () => {
+      if (!getCloudToken()) {
+        toast('请先配置 Token');
+        return;
+      }
+      pushStateToCloud(true).then(ok => {
+        toast(ok ? '已保存到云端' : '云端保存失败');
+      });
+    });
+  }
+  if (cloudDisconnectBtn && cloudTokenInput) {
+    cloudDisconnectBtn.addEventListener('click', () => {
+      try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (_) {}
+      cloudTokenInput.value = '';
+      setCloudStatus('云同步：未配置 Token（仅本机保存）');
+      toast('已清除本机 Token');
+    });
+  }
+
   if (syncBtn && syncPanel) {
     syncBtn.addEventListener('click', () => {
       syncPanel.style.display = syncPanel.style.display === 'none' ? 'block' : 'none';
@@ -666,7 +833,12 @@
       .catch(() => {});
   }
 
-  pullStateFromServer();
+  if (getCloudToken()) {
+    pullStateFromCloud(false);
+  } else {
+    setCloudStatus('云同步：未配置 Token（仅本机保存）');
+    pullStateFromServer();
+  }
 
   window.BANK_UI = { onShow: render, rate, handleKey };
 })();

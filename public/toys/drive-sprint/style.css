@@ -785,6 +785,34 @@ body {
   margin-top: 8px;
 }
 
+.sync-token-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sync-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.sync-manual {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.sync-manual summary {
+  cursor: pointer;
+  user-select: none;
+}
+
 .btn-primary.small {
   font-size: 13px;
   padding: 6px 12px;
