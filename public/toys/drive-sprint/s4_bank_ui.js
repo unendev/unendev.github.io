@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'drive_sprint_s4_bank_v1';
+  const TS_STORAGE_KEY = 'drive_sprint_s4_ts_v1';
   const UI_STORAGE_KEY = 'drive_sprint_s4_ui_v1';
   const TOKEN_STORAGE_KEY = 'drive_sprint_gh_token_v1';
   const GIST_ID = '68fd08219909fb55147e2482f121ce4e';
@@ -15,6 +16,7 @@
     cursor: 0,
     cursors: savedUi.cursors || {},
     progress: loadProgress(),
+    progressTs: loadProgressTs(),
     wrongPicks: {},
     answered: false,
     pickedMulti: new Set(),
@@ -27,6 +29,15 @@
   function loadProgress() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function loadProgressTs() {
+    try {
+      const raw = localStorage.getItem(TS_STORAGE_KEY);
       return raw ? JSON.parse(raw) : {};
     } catch (_) {
       return {};
@@ -67,6 +78,7 @@
       setCloudStatus('云同步：正在保存...');
       const payload = {
         progress: st.progress,
+        progressTs: st.progressTs,
         wrongPicks: st.wrongPicks,
         ui: { filter: st.filter, cursors: st.cursors },
         updatedAt: new Date().toISOString()
@@ -103,11 +115,16 @@
   function mergeRemoteData(data) {
     if (!data || typeof data !== 'object') return { changed: 0, total: 0 };
     const remoteP = data.progress && typeof data.progress === 'object' ? data.progress : {};
+    const remoteTs = data.progressTs && typeof data.progressTs === 'object' ? data.progressTs : {};
     let changed = 0;
     Object.keys(remoteP).forEach(id => {
-      if (st.progress[id] !== remoteP[id]) {
+      const rTs = Number(remoteTs[id] || 0);
+      const lTs = Number(st.progressTs[id] || 0);
+      const shouldTake = !(id in st.progress) || rTs > lTs || (rTs === 0 && lTs === 0);
+      if (shouldTake) {
+        if (st.progress[id] !== remoteP[id]) changed++;
         st.progress[id] = remoteP[id];
-        changed++;
+        if (rTs > 0) st.progressTs[id] = rTs;
       }
     });
     const remoteW = data.wrongPicks && typeof data.wrongPicks === 'object' ? data.wrongPicks : {};
@@ -121,6 +138,7 @@
       if (data.ui.filter) st.filter = data.ui.filter;
     }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st.progress)); } catch (_) {}
+    try { localStorage.setItem(TS_STORAGE_KEY, JSON.stringify(st.progressTs)); } catch (_) {}
     try { localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ filter: st.filter, cursors: st.cursors })); } catch (_) {}
     st.cursor = resolveCursorForFilter(st.filter);
     render();
@@ -255,6 +273,7 @@
   function saveProgress() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(st.progress));
+      localStorage.setItem(TS_STORAGE_KEY, JSON.stringify(st.progressTs));
     } catch (_) {}
     pushStateToServer();
   }
@@ -434,11 +453,13 @@
   function recordAuto(q, ok, userAns) {
     if (!ok) {
       st.progress[q.id] = 'hard';
+      st.progressTs[q.id] = Date.now();
       if (userAns) st.wrongPicks[q.id] = userAns;
       saveProgress();
       rememberPosition();
     } else if (statusOf(q.id) === 'unseen') {
       st.progress[q.id] = 'mastered';
+      st.progressTs[q.id] = Date.now();
       saveProgress();
       rememberPosition();
     }
@@ -553,15 +574,20 @@
     if (list.length === 0) return;
     const q = list[st.cursor];
     st.progress[q.id] = rating;
+    st.progressTs[q.id] = Date.now();
     saveProgress();
     toast('已标记：' + ({ hard: '不会', fuzzy: '模糊', mastered: '稳过' }[rating]));
     st.answered = false;
     st.pickedMulti = new Set();
     st._lastSingle = '';
-    if (!st.mockMode && st.filter === 'queue') {
+    if (!st.mockMode) {
       const nextList = currentList();
-      if (nextList.length === 0) st.cursor = 0;
-      else st.cursor = (rating === 'mastered' ? st.cursor : st.cursor + 1) % nextList.length;
+      if (nextList.length === 0) {
+        st.cursor = 0;
+      } else {
+        const stillHere = nextList.some(item => item.id === q.id);
+        st.cursor = (stillHere ? st.cursor + 1 : st.cursor) % nextList.length;
+      }
     } else {
       st.cursor = (st.cursor + 1) % list.length;
     }
