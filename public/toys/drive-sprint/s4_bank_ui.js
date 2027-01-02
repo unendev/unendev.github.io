@@ -5,6 +5,7 @@
   const TS_STORAGE_KEY = 'drive_sprint_s4_ts_v1';
   const USER_NOTES_KEY = 'drive_sprint_s4_user_notes_v1';
   const USER_NOTES_TS_KEY = 'drive_sprint_s4_user_notes_ts_v1';
+  const USER_NOTES_CLEARED_KEY = 'drive_sprint_s4_user_notes_cleared_v1';
   const UI_STORAGE_KEY = 'drive_sprint_s4_ui_v1';
   const TOKEN_STORAGE_KEY = 'drive_sprint_gh_token_v1';
   const GIST_ID = '68fd08219909fb55147e2482f121ce4e';
@@ -21,6 +22,7 @@
     progressTs: loadProgressTs(),
     userNotes: loadJsonMap(USER_NOTES_KEY),
     userNotesTs: loadJsonMap(USER_NOTES_TS_KEY),
+    userNotesClearedAt: (() => { try { return Number(localStorage.getItem(USER_NOTES_CLEARED_KEY) || 0); } catch (_) { return 0; } })(),
     wrongPicks: {},
     answered: false,
     pickedMulti: new Set(),
@@ -99,6 +101,7 @@
         progressTs: st.progressTs,
         userNotes: st.userNotes,
         userNotesTs: st.userNotesTs,
+        userNotesClearedAt: st.userNotesClearedAt,
         wrongPicks: st.wrongPicks,
         ui: { filter: st.filter, cursors: st.cursors },
         updatedAt: new Date().toISOString()
@@ -153,10 +156,22 @@
     });
     const remoteUN = data.userNotes && typeof data.userNotes === 'object' ? data.userNotes : {};
     const remoteUNTs = data.userNotesTs && typeof data.userNotesTs === 'object' ? data.userNotesTs : {};
+    const remoteClearedAt = Number(data.userNotesClearedAt || 0);
+    if (remoteClearedAt > st.userNotesClearedAt) {
+      st.userNotesClearedAt = remoteClearedAt;
+      Object.keys(st.userNotes).forEach(id => {
+        const lTs = Number(st.userNotesTs[id] || 0);
+        if (lTs <= remoteClearedAt) {
+          delete st.userNotes[id];
+          delete st.userNotesTs[id];
+        }
+      });
+      try { localStorage.setItem(USER_NOTES_CLEARED_KEY, String(st.userNotesClearedAt)); } catch (_) {}
+    }
     Object.keys(remoteUN).forEach(id => {
       const rTs = Number(remoteUNTs[id] || 0);
       const lTs = Number(st.userNotesTs[id] || 0);
-      if (!(id in st.userNotes) || rTs > lTs) {
+      if (rTs > st.userNotesClearedAt && (!(id in st.userNotes) || rTs > lTs)) {
         if (remoteUN[id]) st.userNotes[id] = remoteUN[id];
         else delete st.userNotes[id];
         if (rTs > 0) st.userNotesTs[id] = rTs;
