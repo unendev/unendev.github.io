@@ -219,23 +219,25 @@
       }
       return 0;
     }
-    // For study stage lists (multi / err20_only / rest / all / queue):
-    // 1) Try saved question ID; if still not mastered, resume right there
+    // For study stage lists (multi / err20_only / rest / all):
+    // Always prioritize the first unseen question so the user never gets trapped
+    // re-doing old fuzzy/hard items after a refresh or cross-device sync.
+    if (f !== 'queue') {
+      const firstUnseen = list.findIndex(q => statusOf(q.id) === 'unseen');
+      if (firstUnseen >= 0) return firstUnseen;
+    }
+    // Once every question in this stage has been seen, resume saved non-mastered item
     if (saved && saved.id !== undefined) {
       const idx = list.findIndex(q => q.id === saved.id);
       if (idx >= 0 && statusOf(list[idx].id) !== 'mastered') {
         return idx;
       }
-      // If saved question is already mastered, jump to first non-mastered after it
       if (idx >= 0) {
         for (let i = idx + 1; i < list.length; i++) {
           if (statusOf(list[i].id) !== 'mastered') return i;
         }
       }
     }
-    // 2) Otherwise jump to the first unseen / non-mastered question
-    const firstUnseen = list.findIndex(q => statusOf(q.id) === 'unseen');
-    if (firstUnseen >= 0) return firstUnseen;
     const firstUnmastered = list.findIndex(q => statusOf(q.id) !== 'mastered');
     return firstUnmastered >= 0 ? firstUnmastered : 0;
   }
