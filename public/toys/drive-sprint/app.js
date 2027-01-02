@@ -41,8 +41,11 @@
       btn.setAttribute('aria-selected', String(active));
     });
     const isLights = tab === 'lights';
+    const isTopics = tab === 'topics';
     const isBank = tab === 'bank';
     document.getElementById('panel-lights').classList.toggle('active', isLights);
+    const topicsPanel = document.getElementById('panel-topics');
+    if (topicsPanel) topicsPanel.classList.toggle('active', isTopics);
     const bankPanel = document.getElementById('panel-bank');
     if (bankPanel) bankPanel.classList.toggle('active', isBank);
     document.getElementById('ratingBar').style.display = isBank ? 'block' : 'none';

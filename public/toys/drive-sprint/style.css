@@ -152,7 +152,7 @@ body {
   margin: 0 auto;
   padding: 0 10px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 2px;
 }
 
@@ -843,6 +843,44 @@ body {
 .btn-primary.small {
   font-size: 13px;
   padding: 6px 12px;
+}
+
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.topic-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.topic-item img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--soft);
+  display: block;
+}
+
+.topic-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.topic-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
 }
 
 .bank-nav-row {
