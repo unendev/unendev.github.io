@@ -599,8 +599,8 @@
   }
 
   function startMock() {
-    const judges = shuffle(BANK.filter(q => q.tx === 1)).slice(0, 22);
-    const singles = shuffle(BANK.filter(q => q.tx === 2)).slice(0, 18);
+    const judges = shuffle(BANK.filter(q => q.tx === 1)).slice(0, 20);
+    const singles = shuffle(BANK.filter(q => q.tx === 2)).slice(0, 20);
     const multis = shuffle(BANK.filter(q => q.tx === 3)).slice(0, 10);
     st.mockList = [...judges, ...singles, ...multis];
     st.mockAnswers = {};
@@ -611,7 +611,7 @@
     st._lastSingle = '';
     document.getElementById('bankMockSummary').style.display = 'none';
     render();
-    toast('已生成 50 题模拟卷（22判断+18单选+10多选）');
+    toast('已生成 50 题模拟卷（20判断+20单选+10多选）');
   }
 
   function rate(rating) {
