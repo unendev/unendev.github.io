@@ -3,6 +3,8 @@
 
   const STORAGE_KEY = 'drive_sprint_s4_bank_v1';
   const TS_STORAGE_KEY = 'drive_sprint_s4_ts_v1';
+  const USER_NOTES_KEY = 'drive_sprint_s4_user_notes_v1';
+  const USER_NOTES_TS_KEY = 'drive_sprint_s4_user_notes_ts_v1';
   const UI_STORAGE_KEY = 'drive_sprint_s4_ui_v1';
   const TOKEN_STORAGE_KEY = 'drive_sprint_gh_token_v1';
   const GIST_ID = '68fd08219909fb55147e2482f121ce4e';
@@ -17,6 +19,8 @@
     cursors: savedUi.cursors || {},
     progress: loadProgress(),
     progressTs: loadProgressTs(),
+    userNotes: loadJsonMap(USER_NOTES_KEY),
+    userNotesTs: loadJsonMap(USER_NOTES_TS_KEY),
     wrongPicks: {},
     answered: false,
     pickedMulti: new Set(),
@@ -26,21 +30,35 @@
   };
   st.cursor = resolveCursorForFilter(st.filter);
 
-  function loadProgress() {
+  function loadJsonMap(key) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
+      const raw = localStorage.getItem(key);
+      const obj = raw ? JSON.parse(raw) : {};
+      return obj && typeof obj === 'object' ? obj : {};
     } catch (_) {
       return {};
     }
   }
 
+  function loadProgress() {
+    return loadJsonMap(STORAGE_KEY);
+  }
+
   function loadProgressTs() {
+    return loadJsonMap(TS_STORAGE_KEY);
+  }
+
+  let userNoteSaveTimer = null;
+  function saveUserNotes(immediate) {
     try {
-      const raw = localStorage.getItem(TS_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch (_) {
-      return {};
+      localStorage.setItem(USER_NOTES_KEY, JSON.stringify(st.userNotes));
+      localStorage.setItem(USER_NOTES_TS_KEY, JSON.stringify(st.userNotesTs));
+    } catch (_) {}
+    clearTimeout(userNoteSaveTimer);
+    if (immediate) {
+      pushStateToServer();
+    } else {
+      userNoteSaveTimer = setTimeout(() => pushStateToServer(), 500);
     }
   }
 
@@ -79,6 +97,8 @@
       const payload = {
         progress: st.progress,
         progressTs: st.progressTs,
+        userNotes: st.userNotes,
+        userNotesTs: st.userNotesTs,
         wrongPicks: st.wrongPicks,
         ui: { filter: st.filter, cursors: st.cursors },
         updatedAt: new Date().toISOString()
@@ -131,6 +151,17 @@
     Object.keys(remoteW).forEach(id => {
       if (remoteW[id]) st.wrongPicks[id] = remoteW[id];
     });
+    const remoteUN = data.userNotes && typeof data.userNotes === 'object' ? data.userNotes : {};
+    const remoteUNTs = data.userNotesTs && typeof data.userNotesTs === 'object' ? data.userNotesTs : {};
+    Object.keys(remoteUN).forEach(id => {
+      const rTs = Number(remoteUNTs[id] || 0);
+      const lTs = Number(st.userNotesTs[id] || 0);
+      if (!(id in st.userNotes) || rTs > lTs) {
+        if (remoteUN[id]) st.userNotes[id] = remoteUN[id];
+        else delete st.userNotes[id];
+        if (rTs > 0) st.userNotesTs[id] = rTs;
+      }
+    });
     if (data.ui && typeof data.ui === 'object') {
       if (data.ui.cursors && typeof data.ui.cursors === 'object') {
         st.cursors = Object.assign({}, st.cursors, data.ui.cursors);
@@ -139,6 +170,8 @@
     }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st.progress)); } catch (_) {}
     try { localStorage.setItem(TS_STORAGE_KEY, JSON.stringify(st.progressTs)); } catch (_) {}
+    try { localStorage.setItem(USER_NOTES_KEY, JSON.stringify(st.userNotes)); } catch (_) {}
+    try { localStorage.setItem(USER_NOTES_TS_KEY, JSON.stringify(st.userNotesTs)); } catch (_) {}
     try { localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ filter: st.filter, cursors: st.cursors })); } catch (_) {}
     st.cursor = resolveCursorForFilter(st.filter);
     render();
@@ -441,6 +474,17 @@
       fb.style.display = 'none';
     }
 
+    const userNoteInput = document.getElementById('bkUserNote');
+    const userNoteClear = document.getElementById('bkVoiceClearBtn');
+    if (userNoteInput && document.activeElement !== userNoteInput) {
+      const val = st.userNotes[q.id] || '';
+      userNoteInput.value = val;
+      userNoteInput.dataset.qid = q.id;
+      if (userNoteClear) userNoteClear.style.display = val ? 'inline-block' : 'none';
+    } else if (userNoteClear && userNoteInput) {
+      userNoteClear.style.display = userNoteInput.value.trim() ? 'inline-block' : 'none';
+    }
+
     if (st.mockMode) {
       const done = Object.keys(st.mockAnswers).length;
       document.getElementById('bkPrevBtn').textContent = '上一题';
@@ -508,6 +552,7 @@
   }
 
   function go(delta) {
+    stopVoiceRec();
     const list = currentList();
     if (list.length === 0) return;
     if (st.mockMode && delta > 0 && Object.keys(st.mockAnswers).length >= st.mockList.length && st.cursor === list.length - 1) {
@@ -570,6 +615,7 @@
   }
 
   function rate(rating) {
+    stopVoiceRec();
     const list = currentList();
     if (list.length === 0) return;
     const q = list[st.cursor];
@@ -601,6 +647,110 @@
     else if (e.key === '3') rate('mastered');
     else if (e.key === 'ArrowRight') go(1);
     else if (e.key === 'ArrowLeft') go(-1);
+  }
+
+  // Per-question voice dictation & personal confusion notes
+  const bkUserNoteEl = document.getElementById('bkUserNote');
+  const bkVoiceBtn = document.getElementById('bkVoiceBtn');
+  const bkVoiceClearBtn = document.getElementById('bkVoiceClearBtn');
+
+  function updateCurrentUserNote(text, immediate) {
+    const list = currentList();
+    if (list.length === 0) return;
+    const q = list[st.cursor];
+    const clean = String(text || '').trim();
+    if (clean) st.userNotes[q.id] = clean;
+    else delete st.userNotes[q.id];
+    st.userNotesTs[q.id] = Date.now();
+    if (bkVoiceClearBtn) bkVoiceClearBtn.style.display = clean ? 'inline-block' : 'none';
+    saveUserNotes(immediate);
+  }
+
+  if (bkUserNoteEl) {
+    bkUserNoteEl.addEventListener('input', () => {
+      updateCurrentUserNote(bkUserNoteEl.value, false);
+    });
+  }
+  if (bkVoiceClearBtn && bkUserNoteEl) {
+    bkVoiceClearBtn.addEventListener('click', () => {
+      bkUserNoteEl.value = '';
+      updateCurrentUserNote('', true);
+      toast('已清空本题卡点');
+    });
+  }
+
+  let activeRec = null;
+  let activeVoiceQid = null;
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function stopVoiceRec() {
+    if (activeRec) {
+      try { activeRec.stop(); } catch (_) {}
+      activeRec = null;
+    }
+    if (bkVoiceBtn) {
+      bkVoiceBtn.classList.remove('recording');
+      bkVoiceBtn.textContent = '语音输入';
+    }
+  }
+
+  if (bkVoiceBtn && bkUserNoteEl) {
+    bkVoiceBtn.addEventListener('click', () => {
+      if (activeRec) {
+        stopVoiceRec();
+        return;
+      }
+      if (!SpeechRec) {
+        toast('当前浏览器不支持直录，请点输入框用键盘麦克风');
+        bkUserNoteEl.focus();
+        return;
+      }
+      const list = currentList();
+      if (list.length === 0) return;
+      activeVoiceQid = list[st.cursor].id;
+      const baseText = (st.userNotes[activeVoiceQid] || '').trim();
+      let finalChunk = '';
+      try {
+        const rec = new SpeechRec();
+        rec.lang = 'zh-CN';
+        rec.interimResults = true;
+        rec.continuous = true;
+        rec.onresult = (event) => {
+          let interim = '';
+          let added = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const t = event.results[i][0].transcript;
+            if (event.results[i].isFinal) added += t;
+            else interim += t;
+          }
+          if (added) finalChunk += added;
+          const combined = [baseText, (finalChunk + interim).trim()].filter(Boolean).join(baseText ? '；' : '');
+          if (bkUserNoteEl.dataset.qid === activeVoiceQid) {
+            bkUserNoteEl.value = combined;
+          }
+          st.userNotes[activeVoiceQid] = combined;
+          st.userNotesTs[activeVoiceQid] = Date.now();
+          if (bkVoiceClearBtn) bkVoiceClearBtn.style.display = combined ? 'inline-block' : 'none';
+        };
+        rec.onerror = (e) => {
+          stopVoiceRec();
+          toast(e && e.error === 'not-allowed' ? '麦克风权限被拒绝' : '语音识别中断，可用键盘麦克风');
+        };
+        rec.onend = () => {
+          stopVoiceRec();
+          saveUserNotes(true);
+          if (st.userNotes[activeVoiceQid]) toast('卡点已记录并同步');
+        };
+        activeRec = rec;
+        rec.start();
+        bkVoiceBtn.classList.add('recording');
+        bkVoiceBtn.textContent = '停止录音';
+      } catch (_) {
+        stopVoiceRec();
+        toast('无法启动录音，请用键盘麦克风');
+        bkUserNoteEl.focus();
+      }
+    });
   }
 
   // Bind UI events
@@ -794,6 +944,17 @@
     });
   }
   document.getElementById('bankMockBtn').addEventListener('click', () => {
+    const userNoteInput = document.getElementById('bkUserNote');
+    const userNoteClear = document.getElementById('bkVoiceClearBtn');
+    if (userNoteInput && document.activeElement !== userNoteInput) {
+      const val = st.userNotes[q.id] || '';
+      userNoteInput.value = val;
+      userNoteInput.dataset.qid = q.id;
+      if (userNoteClear) userNoteClear.style.display = val ? 'inline-block' : 'none';
+    } else if (userNoteClear && userNoteInput) {
+      userNoteClear.style.display = userNoteInput.value.trim() ? 'inline-block' : 'none';
+    }
+
     if (st.mockMode) {
       if (Object.keys(st.mockAnswers).length > 0 && window.confirm('现在交卷算分？（取消则重新抽一套）')) {
         showMockSummary();

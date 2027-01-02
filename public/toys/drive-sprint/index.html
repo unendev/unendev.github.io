@@ -16,7 +16,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=6" />
 </head>
 <body>
   <header class="topbar">
@@ -189,6 +189,16 @@
             <button class="btn-primary" id="bkSubmitBtn">提交多选答案</button>
           </div>
           <div class="bank-feedback" id="bkFeedback" style="display:none"></div>
+          <div class="bank-usernote" id="bkUserNoteBox">
+            <div class="bank-usernote-head">
+              <span class="muted small-txt">我的卡点（自动云同步）</span>
+              <div class="bank-usernote-actions">
+                <button class="btn-secondary small" id="bkVoiceBtn" type="button">语音输入</button>
+                <button class="btn-text" id="bkVoiceClearBtn" type="button" style="display:none">清空</button>
+              </div>
+            </div>
+            <textarea id="bkUserNote" class="sync-textarea" rows="2" placeholder="点「语音输入」或用键盘麦克风，说说哪里没懂…"></textarea>
+          </div>
           <div class="bank-nav-row">
             <button class="btn-secondary small" id="bkPrevBtn">上一题</button>
             <button class="btn-text" id="bkShowAnsBtn">看答案</button>
@@ -232,6 +242,6 @@
   <script src="./s4_bank.js"></script>
   <script src="./app.js"></script>
   <script src="./s4_notes.js?v=5"></script>
-  <script src="./s4_bank_ui.js?v=7"></script>
+  <script src="./s4_bank_ui.js?v=8"></script>
 </body>
 </html>

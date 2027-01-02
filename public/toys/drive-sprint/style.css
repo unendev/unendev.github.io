@@ -756,6 +756,33 @@ body {
   white-space: pre-line;
 }
 
+.bank-usernote {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.bank-usernote-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bank-usernote-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#bkVoiceBtn.recording {
+  background: var(--hard-bg);
+  color: var(--hard);
+  border-color: var(--hard-border);
+}
+
 .sync-panel {
   margin-top: 10px;
   padding: 10px 12px;
